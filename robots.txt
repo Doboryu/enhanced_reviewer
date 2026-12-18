@@ -1,0 +1,4 @@
+# Allow every crawler to index the whole site.
+# No Sitemap line: the production domain is not fixed yet.
+User-agent: *
+Allow: /

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modules &amp; Lessons — Guided learning</title>
+<meta name="description" content="Six subjects, one clear path: lessons, flashcards, quizzes, and labs, with progress saved in your browser.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- Apply the saved theme before CSS paints (prevents light/dark flash between pages) -->
+<script>
+  try {
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="css/tokens.css?v=6">
+<link rel="stylesheet" href="css/base.css?v=6">
+<link rel="stylesheet" href="css/home.css?v=6">
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg-anim" aria-hidden="true">
+  <span class="s ring r1"></span>
+  <span class="s ring r2"></span>
+  <span class="s sq s1"></span>
+  <span class="s sq s2"></span>
+  <span class="s dot d1"></span>
+  <span class="s dot d2"></span>
+  <span class="s dot d3"></span>
+  <span class="s cross cr1"></span>
+  <span class="s bar ln1"></span>
+</div>
+
+<!-- ================= NAV ================= -->
+<header class="nav" id="nav">
+  <a class="brand" href="index.html" aria-label="Modules / Lessons — home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Modules / Lessons</span>
+  </a>
+
+  <nav class="nav-links" id="navLinks" aria-label="Primary">
+    <a href="index.html" class="active" aria-current="page">Home</a>
+    <a href="modules.html">Modules</a>
+    <a href="programming.html">Programming</a>
+  </nav>
+
+  <div class="nav-actions">
+    <button class="icon-btn" id="themeToggle" aria-label="Switch to dark theme" title="Switch theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a7 7 0 1 0 9 9 9 9 0 0 1-9-9Z"/></svg>
+    </button>
+    <button class="btn btn-ghost btn-small login-btn" id="loginBtn" type="button" aria-haspopup="dialog" aria-controls="loginModal">Log in</button>
+    <button class="icon-btn hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-inner">
+      <p class="kicker">Guided learning / 2026</p>
+      <h1 id="heroTitle">Learn with a plan.<br><span class="accent-word">Track every step.</span></h1>
+      <p class="hero-lead">Six subjects, one clear path: read a lesson, review flashcards, check yourself with a quiz, and apply it in a hands-on lab where available. Pick up where you left off, or choose a subject below.</p>
+
+      <div class="hero-cta">
+        <div class="hero-actions">
+          <a class="btn btn-primary" id="primaryCta" href="modules.html">
+            <span id="primaryCtaLabel">Start learning</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="hero-link" href="#subjects">Browse subjects <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="cta-note" id="ctaNote">6 subjects · Prelim available</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOW IT WORKS ================= -->
+  <section class="how" aria-labelledby="howTitle">
+    <div class="how-inner">
+      <div class="how-head">
+        <p class="kicker">How it works</p>
+        <h2 class="how-heading" id="howTitle">Four steps, every term.</h2>
+      </div>
+
+      <ol class="how-steps">
+        <li class="how-step">
+          <span class="how-num">01</span>
+          <h3 class="how-name">Learn</h3>
+          <p class="how-text">Read one focused lesson at a time — objectives, examples, and key takeaways.</p>
+        </li>
+        <li class="how-step">
+          <span class="how-num">02</span>
+          <h3 class="how-name">Review</h3>
+          <p class="how-text">Flip flashcards and rate each card Needs review or Got it.</p>
+        </li>
+        <li class="how-step">
+          <span class="how-num">03</span>
+          <h3 class="how-name">Check</h3>
+          <p class="how-text">Take the quiz for instant feedback, explanations, and a best score.</p>
+        </li>
+        <li class="how-step">
+          <span class="how-num">04</span>
+          <h3 class="how-name">Apply</h3>
+          <p class="how-text">Complete the hands-on lab step by step, where the subject has one.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= SUBJECTS ================= -->
+  <section class="subjects" id="subjects" aria-labelledby="subjectsTitle">
+    <div class="subjects-inner">
+      <div class="subjects-head">
+        <div class="subjects-heading">
+          <p class="kicker">Subjects</p>
+          <h2 id="subjectsTitle">Pick a subject.<br><span class="accent-word">Start where you are.</span></h2>
+        </div>
+        <p class="subjects-note">Each card opens its subject's learning path. Progress is saved in this browser, so you can leave and come back anytime.</p>
+      </div>
+
+      <div class="subjects-grid" id="subjectsGrid">
+        <noscript><p class="subjects-empty">Enable JavaScript to see subjects and your progress.</p></noscript>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Modules / Lessons</span>
+      </div>
+      <p>Structured learning, made clear.</p>
+    </div>
+    <div class="footer-right">
+      <span class="footer-note">© 2026 · Prepared by Jiro</span>
+    </div>
+  </div>
+</footer>
+
+<div class="glass-backdrop" id="loginModal" hidden>
+  <div class="glass-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" tabindex="-1">
+    <button type="button" class="glass-close" id="loginClose" data-glass-close aria-label="Close login notice">×</button>
+    <p class="glass-kicker">Coming soon</p>
+    <h2 class="glass-title" id="loginTitle">Wanna save your learning progress?</h2>
+    <p class="glass-text">Accounts are on the way. For now your progress is saved on this device only — sign-in will let you keep it safe and continue anywhere.</p>
+    <div class="glass-actions">
+      <button class="btn btn-primary" type="button" data-glass-close id="loginDone">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/home.js?v=6"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programming Playground — Run Dart, Python, Java &amp; C++</title>
+<meta name="description" content="Write and run Dart, Python, Java, and C++ code in your browser with the Programming playground.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://ce.judge0.com" crossorigin>
+<link rel="dns-prefetch" href="https://ce.judge0.com">
+<!-- Apply the saved theme before CSS paints (prevents light/dark flash between pages) -->
+<script>
+  try {
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="css/tokens.css?v=6">
+<link rel="stylesheet" href="css/base.css?v=6">
+<link rel="stylesheet" href="css/programming.css?v=6">
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg-anim" aria-hidden="true">
+  <span class="s ring r1"></span>
+  <span class="s ring r2"></span>
+  <span class="s sq s1"></span>
+  <span class="s sq s2"></span>
+  <span class="s dot d1"></span>
+  <span class="s dot d2"></span>
+  <span class="s dot d3"></span>
+  <span class="s cross cr1"></span>
+  <span class="s bar ln1"></span>
+</div>
+
+<!-- ================= NAV ================= -->
+<header class="nav" id="nav">
+  <a class="brand" href="index.html" aria-label="Modules / Lessons — home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Modules / Lessons</span>
+  </a>
+
+  <nav class="nav-links" id="navLinks" aria-label="Primary">
+    <a href="index.html">Home</a>
+    <a href="modules.html">Modules</a>
+    <a href="programming.html" class="active" aria-current="page">Programming</a>
+  </nav>
+
+  <div class="nav-actions">
+    <button class="icon-btn" id="themeToggle" aria-label="Switch to dark theme" title="Switch theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a7 7 0 1 0 9 9 9 9 0 0 1-9-9Z"/></svg>
+    </button>
+    <button class="btn btn-ghost btn-small login-btn" id="loginBtn" type="button" aria-haspopup="dialog" aria-controls="loginModal">Log in</button>
+    <button class="icon-btn hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="pg-main">
+  <!-- ================= PAGE HEAD ================= -->
+  <section class="pg-head" aria-labelledby="pgTitle">
+    <p class="kicker">Programming playground</p>
+    <h1 class="pg-title" id="pgTitle">Programming.</h1>
+    <p class="pg-lead">Write, run, and test Dart, Python, Java, and C++ right in your browser. Pick a language, edit the code or load an example, then press Run. If your program asks for input, type the value on the console line and press Enter while it runs.</p>
+    <p class="pg-guide">New to console input? <button class="tutorial-link" type="button" data-tutorial-open aria-haspopup="dialog" aria-controls="inputTutorial">Open the Input Tutorial →</button></p>
+  </section>
+
+  <!-- ================= WORKSPACE ================= -->
+  <section class="pg-workspace" aria-label="Code playground">
+    <aside class="pg-side" aria-label="Playground controls">
+      <div class="pg-panel">
+        <span class="pg-label" id="langLabel">Language</span>
+        <div class="lang-tabs" role="tablist" aria-labelledby="langLabel">
+          <button class="lang-tab active" type="button" role="tab" id="tab-dart" data-lang="dart" aria-selected="true" aria-controls="editorPanel" tabindex="0">Dart</button>
+          <button class="lang-tab" type="button" role="tab" id="tab-python" data-lang="python" aria-selected="false" aria-controls="editorPanel" tabindex="-1">Python</button>
+          <button class="lang-tab" type="button" role="tab" id="tab-java" data-lang="java" aria-selected="false" aria-controls="editorPanel" tabindex="-1">Java</button>
+          <button class="lang-tab" type="button" role="tab" id="tab-cpp" data-lang="cpp" aria-selected="false" aria-controls="editorPanel" tabindex="-1">C++</button>
+        </div>
+      </div>
+
+      <div class="pg-panel">
+        <span class="pg-label" id="examplesLabel">Examples</span>
+        <!-- Example buttons + #resetCode are rendered by js/programming.js -->
+        <div class="example-row" id="exampleRow" role="group" aria-labelledby="examplesLabel"></div>
+      </div>
+
+      <div class="pg-panel pg-info">
+        <span class="pg-label">How it runs</span>
+        <p class="pg-about">Press Run and we&rsquo;ll send your code to a free online runner (<strong>Judge0 CE</strong>) to run it. If your program asks a question, type your answer in the box at the bottom and press Enter. Don&rsquo;t share passwords or private notes &mdash; the runner is public.</p>
+      </div>
+    </aside>
+
+    <div class="pg-stage">
+      <div class="code-editor" id="editorPanel" role="tabpanel" aria-labelledby="tab-dart">
+        <div class="editor-bar">
+          <span class="editor-badge" id="editorLang">Dart</span>
+          <span class="editor-file" id="editorFile">main.dart</span>
+          <span class="editor-mode" aria-hidden="true">Source</span>
+        </div>
+        <label class="sr-only" for="codeInput">Source code</label>
+        <textarea id="codeInput" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="Your code appears here."></textarea>
+      </div>
+
+      <div class="editor-foot">
+        <p class="runtime-note" id="runtimeNote"></p>
+        <p class="key-hint" id="keyHint"><kbd>Tab</kbd> inserts 2 spaces · <kbd>Esc</kbd> leaves editor · <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> runs</p>
+      </div>
+
+      <div class="run-bar">
+        <button class="btn btn-primary run-btn" id="runBtn" type="button">▶ Run code</button>
+        <button class="btn btn-ghost btn-small" id="clearOutput" type="button">Clear output</button>
+        <button class="tutorial-btn" id="inputTutorialBtn" type="button" data-tutorial-open aria-haspopup="dialog" aria-controls="inputTutorial">Input tutorial</button>
+        <span class="run-status" id="runStatus" role="status" aria-live="polite" data-state="idle">
+          <span class="status-dot" aria-hidden="true"></span><span id="runStatusText">Idle</span>
+        </span>
+      </div>
+
+      <section class="console-wrap" aria-labelledby="consoleHeading">
+        <div class="console-bar">
+          <span class="pg-label" id="consoleHeading">Console</span>
+          <span class="console-meta" id="consoleMeta">No run yet</span>
+        </div>
+        <div class="console-shell">
+          <div id="output" class="console" role="region" aria-label="Program console" tabindex="0">
+            <div id="consoleLog" class="console-log">
+              <div class="console-empty">
+                <p class="console-empty-title">Press Run to try your code</p>
+                <p class="console-empty-text">1. Press Run. 2. If your program asks a question, type your answer in the box at the bottom and press Enter. 3. Your output appears here.</p>
+              </div>
+            </div>
+            <form id="consolePrompt" class="console-prompt" autocomplete="off">
+              <label class="sr-only" id="consoleInputLabel" for="consoleInput">Program input in the console</label>
+              <span id="consolePromptSign" class="console-prompt-sign" aria-hidden="true">&gt;</span>
+              <span id="consolePromptLabel" class="console-prompt-label" hidden></span>
+              <span id="consolePromptStep" class="console-prompt-step" aria-hidden="true" hidden></span>
+              <input id="consoleInput" class="console-prompt-field" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type input while it runs" disabled>
+            </form>
+            <p id="consolePromptHelp" class="console-prompt-help" hidden></p>
+            <p id="consoleLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="credit-footer"><p class="footer-note">© 2026</p></footer>
+
+<!-- ================= INPUT TUTORIAL MODAL ================= -->
+<div class="tut-backdrop" id="inputTutorial" hidden>
+  <div class="tut-modal" role="dialog" aria-modal="true" aria-labelledby="tutTitle" tabindex="-1">
+    <button type="button" class="tut-close" id="inputTutorialClose" aria-label="Close input tutorial">×</button>
+    <div class="tut-body">
+    <p class="kicker">Input tutorial</p>
+    <h2 id="tutTitle">Type values like a real console.</h2>
+    <p class="tut-lead">This playground works like a real terminal: when your program asks for input, the console prints its prompt and waits for you to type.</p>
+    <ol class="tut-steps">
+      <li class="tut-step"><span class="tut-step-num">01</span><div><h3>Press Run</h3><p>Run code that asks for input &mdash; try <strong>Sum with input</strong>, or any program that asks a question like <em>&ldquo;Enter your name:&rdquo;</em>.</p></div></li>
+      <li class="tut-step"><span class="tut-step-num">02</span><div><h3>Read the prompt</h3><p>The program's prompt appears on the console input line, like <em>Enter your name:</em> or <em>Input:</em>. Type your answer right after it.</p></div></li>
+      <li class="tut-step"><span class="tut-step-num">03</span><div><h3>Type &amp; press Enter</h3><p>Your answer is echoed above and the next prompt appears. <strong>Sum with input reads everything at once</strong> — type all six numbers on one line, separated by spaces.</p></div></li>
+      <li class="tut-step"><span class="tut-step-num">04</span><div><h3>See the output</h3><p>After the last answer the program runs by itself. Its status and output appear below your answers.</p></div></li>
+    </ol>
+    <div class="tut-demo" aria-hidden="true">
+      <div class="term term-done">
+        <div class="term-head">
+          <span class="term-file">main.py</span>
+          <span class="term-status">finished</span>
+        </div>
+        <div class="term-lines">
+          <div class="term-line term-line-done"><span class="term-prompt">Input:</span> <span class="term-value">4 8 15 16 23 42</span></div>
+          <div class="term-line term-line-done"><span class="term-value">Count: 6</span></div>
+          <div class="term-line term-line-done"><span class="term-value">Sum: 108</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="tut-note">Tips: one answer per prompt — spaces are fine inside an answer (Sum with input: all numbers on one line). Programs with several prompts ask one value at a time. Backspace on an empty prompt removes the previous answer. Clear output cancels a waiting run. If the program stops because it ran out of input, click “Add another input &amp; re-run” (it adds one value each time). Privacy: code runs on the free public Judge0 CE service — don't submit private data.</p>
+    <div class="tut-actions">
+      <button class="btn btn-primary" id="inputTutorialTry" type="button">Try the Sum with input example</button>
+      <button class="btn btn-ghost" id="inputTutorialDone" type="button">Got it</button>
+    </div>
+    </div>
+  </div>
+</div>
+
+<div class="glass-backdrop" id="loginModal" hidden>
+  <div class="glass-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" tabindex="-1">
+    <button type="button" class="glass-close" id="loginClose" data-glass-close aria-label="Close login notice">×</button>
+    <p class="glass-kicker">Coming soon</p>
+    <h2 class="glass-title" id="loginTitle">Wanna save your learning progress?</h2>
+    <p class="glass-text">Accounts are on the way. For now your progress is saved on this device only — sign-in will let you keep it safe and continue anywhere.</p>
+    <div class="glass-actions">
+      <button class="btn btn-primary" type="button" data-glass-close id="loginDone">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="glass-backdrop" id="protoModal" hidden>
+  <div class="glass-card" role="dialog" aria-modal="true" aria-labelledby="protoTitle" tabindex="-1">
+    <button type="button" class="glass-close" id="protoClose" data-glass-close aria-label="Close prototype notice">×</button>
+    <p class="glass-kicker">Prototype</p>
+    <h2 class="glass-title" id="protoTitle">This playground is still a prototype.</h2>
+    <p class="glass-text">We're still testing it, so some parts may not work perfectly yet. If something seems odd, try pressing Run again — and thank you for trying it!</p>
+    <div class="glass-actions">
+      <button class="btn btn-primary" type="button" data-glass-close id="protoGotIt">Got it</button>
+      <button class="btn btn-ghost" type="button" data-tutorial-open aria-haspopup="dialog" aria-controls="inputTutorial">Input tutorial</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/programming.js?v=6"></script>
+</body>
+</html>
