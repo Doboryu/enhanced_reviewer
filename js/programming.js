@@ -294,6 +294,24 @@ function loadState() {
 
 const state = loadState();
 
+// Deep-link handoff from Modules ("Open in Programming"): ?lang=python&code=…
+// Applied after loadState so it also works for users with no saved playground state yet.
+try {
+  const params = new URLSearchParams(window.location.search);
+  const lang = params.get('lang');
+  const code = params.get('code');
+  if (lang && Object.prototype.hasOwnProperty.call(LANGUAGES, lang)
+    && typeof code === 'string' && code.trim() !== '' && code.length <= 20000) {
+    state.lang = lang;
+    state.code[lang] = code;
+    saveState();
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('lang');
+    clean.searchParams.delete('code');
+    window.history.replaceState(null, '', clean.pathname + clean.search + clean.hash);
+  }
+} catch (err) { /* ignore malformed deep links */ }
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -1584,6 +1602,277 @@ function initPlayground() {
   resetRunDisplay();
 }
 
+/* ---------- Guided page tour (wave 7, UX_SPEC_V7 §1.1) ---------- */
+const tourOverlay = document.getElementById('tourOverlay');
+const tourSpot = document.getElementById('tourSpot');
+const tourTip = document.getElementById('tourTip');
+const tourStepCount = document.getElementById('tourStepCount');
+const tourTitleEl = document.getElementById('tourTitle');
+const tourBodyEl = document.getElementById('tourBody');
+const tourLive = document.getElementById('tourLive');
+const tourBackBtn = document.getElementById('tourBack');
+const tourNextBtn = document.getElementById('tourNext');
+const tourSkipBtn = document.getElementById('tourSkip');
+const pageTourBtn = document.getElementById('pageTourBtn');
+
+const TOUR_STEPS = [
+  { selector: '.pg-head', title: 'Welcome to your playground', body: 'This is your playground — a safe place to write and run code in your browser. No account needed. This quick tour just points out each part.' },
+  { selector: '.nav-links', title: 'Move between pages', body: 'These links jump to Home, Modules (your lessons), and Programming — this page. You are here now.' },
+  { selector: '#hamburger', title: 'Menu', body: 'On small screens, open this menu to move between Home, Modules, and Programming.' },
+  { selector: '#themeToggle', title: 'Light or dark?', body: 'Switch the page between light and dark colours. Your choice is remembered on this device.' },
+  { selector: '#loginBtn', title: 'Log in — coming soon', body: 'Coming soon — accounts will save your progress anywhere, so you can pick up where you left off on any device.' },
+  { selector: '.lang-tabs', title: 'Pick a language', body: 'Choose Dart, Python, Java, or C++. The starter code and the examples change to match your pick.' },
+  { selector: '#exampleRow', title: 'Try an example — or Reset', body: 'Examples load ready-made code into the editor. Some examples need input — when you run them, the program will ask you questions. Reset code, in this row, restores the starter code.' },
+  { selector: '.code-editor', title: 'Write your code here', body: 'Type or edit your program here. This is the code that runs when you press Run.' },
+  { selector: '#keyHint', title: 'Handy keyboard shortcuts', body: 'Tab inserts 2 spaces, Esc leaves the editor, and Ctrl+Enter (or ⌘+Enter) runs your code.' },
+  { selector: '#runBtn', title: 'Run your code', body: 'Press Run and we send your code to a free online runner. The results appear in the console below.' },
+  { selector: '#clearOutput', title: 'Clear the console', body: 'Clear output wipes the console clean — and cancels a run that is waiting for you to type an answer.' },
+  { selector: '#inputTutorialBtn', title: 'Stuck on input?', body: 'This button explains how to answer a program’s questions. Open it any time you need a refresher.' },
+  { selector: '#output', title: 'The console — and typing box', body: 'Your program’s output appears here. When your program asks a question, type your answer in the box at the bottom of the console and press Enter.' },
+];
+
+let tourActive = false;
+let tourIndex = 0;
+let tourVisibleSteps = [];
+let tourRestoreTarget = null;
+
+function isTourTargetVisible(node) {
+  if (!node || !document.contains(node)) return false;
+  try {
+    if (node.getClientRects().length === 0) return false;
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    const rect = node.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    // offsetParent is null for display:none subtrees and for fixed-position
+    // elements; rects + computed style already cover those cases, so only
+    // treat a null offsetParent as hidden when the box is not fixed.
+    if (node.offsetParent === null && style.position !== 'fixed') {
+      // Still visible if it has a real box on screen (e.g. inside the fixed
+      // nav, where some engines report a null offsetParent).
+      if (rect.width <= 0 || rect.height <= 0) return false;
+    }
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function buildTourSteps() {
+  const steps = [];
+  TOUR_STEPS.forEach((step) => {
+    let node = null;
+    try { node = document.querySelector(step.selector); } catch (err) { node = null; }
+    if (node && isTourTargetVisible(node)) {
+      steps.push({ selector: step.selector, el: node, title: step.title, body: step.body });
+    }
+  });
+  return steps;
+}
+
+function resolveTourRestoreTarget(launcher) {
+  const tutorialBtn = document.getElementById('inputTutorialBtn');
+  if (launcher && launcher.id === 'tutTourBtn') return tutorialBtn || pageTourBtn;
+  if (launcher && typeof launcher.closest === 'function' && launcher.closest('#inputTutorial')) {
+    return tutorialBtn || pageTourBtn;
+  }
+  if (launcher && document.contains(launcher) && launcher.getClientRects().length > 0) return launcher;
+  return pageTourBtn || tutorialBtn;
+}
+
+function tourScrollBehavior() {
+  // Deterministic positioning: always jump ('auto') so the spotlight can be
+  // measured immediately; reduced-motion users get no animation either way.
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduced ? 'auto' : 'auto';
+}
+
+function positionTour() {
+  if (!tourActive || !tourOverlay || !tourSpot || !tourTip) return;
+  const step = tourVisibleSteps[tourIndex];
+  if (!step || !document.contains(step.el)) return;
+  const rect = step.el.getBoundingClientRect();
+  const pad = 4;
+  tourSpot.style.left = (rect.left - pad) + 'px';
+  tourSpot.style.top = (rect.top - pad) + 'px';
+  tourSpot.style.width = (rect.width + pad * 2) + 'px';
+  tourSpot.style.height = (rect.height + pad * 2) + 'px';
+
+  // Positioning decision: at ≤640px JS clears inline top/left/right so the
+  // CSS bottom-sheet rule (left/right:12px; bottom:12px; top:auto) wins —
+  // no reliance on !important. Above 640px JS sets a clamped inline top/left.
+  const isBottomSheet = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+  if (isBottomSheet) {
+    tourTip.style.top = '';
+    tourTip.style.left = '';
+    tourTip.style.right = '';
+    tourTip.style.bottom = '';
+    return;
+  }
+
+  const tipW = tourTip.offsetWidth || tourTip.getBoundingClientRect().width || 320;
+  const tipH = tourTip.offsetHeight || tourTip.getBoundingClientRect().height || 180;
+  const margin = 12;
+  const gap = 12;
+  const vpW = window.innerWidth || document.documentElement.clientWidth || 0;
+  const vpH = window.innerHeight || document.documentElement.clientHeight || 0;
+
+  let left = rect.left;
+  const maxLeft = vpW - tipW - margin;
+  if (maxLeft < margin) left = margin;
+  else left = Math.max(margin, Math.min(left, maxLeft));
+
+  const belowTop = rect.bottom + pad + gap;
+  const aboveTop = rect.top - pad - gap - tipH;
+  let top;
+  if (belowTop + tipH <= vpH - margin) top = belowTop;
+  else if (aboveTop >= margin) top = aboveTop;
+  else {
+    // Neither side fully fits: pick the roomier side, then clamp.
+    const belowSpace = vpH - margin - belowTop;
+    const aboveSpace = aboveTop + tipH - margin;
+    top = belowSpace >= aboveSpace ? belowTop : aboveTop;
+  }
+  const maxTop = vpH - tipH - margin;
+  if (maxTop < margin) top = margin;
+  else top = Math.max(margin, Math.min(top, maxTop));
+
+  tourTip.style.right = '';
+  tourTip.style.bottom = '';
+  tourTip.style.left = left + 'px';
+  tourTip.style.top = top + 'px';
+}
+
+function focusTourNext() {
+  if (!tourNextBtn) return;
+  try { tourNextBtn.focus({ preventScroll: true }); } catch (err) {
+    try { tourNextBtn.focus(); } catch (e) { /* focus is best-effort */ }
+  }
+}
+
+function showTourStep(index) {
+  const step = tourVisibleSteps[index];
+  if (!step) return;
+  tourIndex = index;
+  if (tourStepCount) tourStepCount.textContent = 'Step ' + (index + 1) + ' of ' + tourVisibleSteps.length;
+  if (tourTitleEl) tourTitleEl.textContent = step.title;
+  if (tourBodyEl) tourBodyEl.textContent = step.body;
+  if (tourLive) tourLive.textContent = 'Step ' + (index + 1) + ' of ' + tourVisibleSteps.length + ': ' + step.title + '. ' + step.body;
+  if (tourBackBtn) tourBackBtn.disabled = index === 0;
+  if (tourNextBtn) tourNextBtn.textContent = index === tourVisibleSteps.length - 1 ? 'Done' : 'Next';
+
+  try {
+    step.el.scrollIntoView({ block: 'nearest', behavior: tourScrollBehavior() });
+  } catch (err) {
+    try { step.el.scrollIntoView(); } catch (e) { /* scrolling is best-effort */ }
+  }
+  positionTour();
+  focusTourNext();
+  // Re-measure next frame in case scrolling/layout settled asynchronously.
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => positionTour());
+  }
+}
+
+function startTour(launcher) {
+  if (tourActive || !tourOverlay) return;
+  const steps = buildTourSteps();
+  if (!steps.length) return;
+  tourVisibleSteps = steps;
+  tourRestoreTarget = resolveTourRestoreTarget(launcher);
+  tourActive = true;
+  tourOverlay.hidden = false;
+  showTourStep(0);
+}
+
+function endTour(completed) {
+  if (!tourActive) return;
+  tourActive = false;
+  if (tourOverlay) tourOverlay.hidden = true;
+  if (completed) {
+    try { localStorage.setItem('ml-tour-seen-v1', '1'); } catch (err) { /* storage unavailable */ }
+  }
+  const target = tourRestoreTarget;
+  tourRestoreTarget = null;
+  if (target && document.contains(target) && target.getClientRects().length > 0 && typeof target.focus === 'function') {
+    try { target.focus(); } catch (e) { /* focus is best-effort */ }
+  } else if (pageTourBtn && typeof pageTourBtn.focus === 'function') {
+    try { pageTourBtn.focus(); } catch (err) { /* focus is best-effort */ }
+  }
+}
+
+function initPageTour() {
+  if (!tourOverlay || !tourTip || !tourNextBtn) return;
+
+  if (pageTourBtn) {
+    pageTourBtn.addEventListener('click', () => startTour(pageTourBtn));
+  }
+  if (tourNextBtn) {
+    tourNextBtn.addEventListener('click', () => {
+      if (!tourActive) return;
+      if (tourIndex >= tourVisibleSteps.length - 1) endTour(true);
+      else showTourStep(tourIndex + 1);
+    });
+  }
+  if (tourBackBtn) {
+    tourBackBtn.addEventListener('click', () => {
+      if (!tourActive || tourIndex <= 0) return;
+      showTourStep(tourIndex - 1);
+    });
+  }
+  if (tourSkipBtn) {
+    tourSkipBtn.addEventListener('click', () => endTour(false));
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (!tourActive) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      endTour(false);
+      return;
+    }
+    if (event.key === 'Tab') {
+      const items = [tourSkipBtn, tourBackBtn, tourNextBtn].filter(
+        (btn) => btn && !btn.disabled && btn.getClientRects().length > 0
+      );
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const focusBtn = (btn) => {
+        try { btn.focus({ preventScroll: true }); } catch (err) {
+          try { btn.focus(); } catch (e) { /* focus is best-effort */ }
+        }
+      };
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        focusBtn(last);
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        focusBtn(first);
+      } else if (!tourTip.contains(active)) {
+        event.preventDefault();
+        focusBtn(tourNextBtn && !tourNextBtn.disabled ? tourNextBtn : first);
+      }
+    }
+  });
+
+  // Spotlight/tip track the target on any scroll (capture) or resize — rAF-coalesced.
+  let tourRafPending = false;
+  const queueTourPosition = () => {
+    if (tourRafPending) return;
+    tourRafPending = true;
+    const run = () => {
+      tourRafPending = false;
+      if (tourActive) positionTour();
+    };
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run);
+    else run();
+  };
+  window.addEventListener('scroll', queueTourPosition, { capture: true, passive: true });
+  window.addEventListener('resize', queueTourPosition);
+}
+
 /* ---------- Input tutorial modal ---------- */
 function initInputTutorial() {
   const modal = document.getElementById('inputTutorial');
@@ -1685,6 +1974,14 @@ function initInputTutorial() {
     });
   }
 
+  const tutTourBtn = document.getElementById('tutTourBtn');
+  if (tutTourBtn) {
+    tutTourBtn.addEventListener('click', () => {
+      closeModal(false);
+      startTour(document.getElementById('inputTutorialBtn'));
+    });
+  }
+
   modal.addEventListener('click', (event) => {
     if (event.target === modal) closeModal(true);
   });
@@ -1720,4 +2017,5 @@ function initInputTutorial() {
 }
 
 initInputTutorial();
+initPageTour();
 initPlayground();

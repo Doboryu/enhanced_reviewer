@@ -14,9 +14,9 @@
     if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=6">
-<link rel="stylesheet" href="css/base.css?v=6">
-<link rel="stylesheet" href="css/programming.css?v=6">
+<link rel="stylesheet" href="css/tokens.css?v=7">
+<link rel="stylesheet" href="css/base.css?v=7">
+<link rel="stylesheet" href="css/programming.css?v=7">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
     <p class="kicker">Programming playground</p>
     <h1 class="pg-title" id="pgTitle">Programming.</h1>
     <p class="pg-lead">Write, run, and test Dart, Python, Java, and C++ right in your browser. Pick a language, edit the code or load an example, then press Run. If your program asks for input, type the value on the console line and press Enter while it runs.</p>
-    <p class="pg-guide">New to console input? <button class="tutorial-link" type="button" data-tutorial-open aria-haspopup="dialog" aria-controls="inputTutorial">Open the Input Tutorial →</button></p>
+    <p class="pg-guide">New to console input? <button class="tutorial-link" type="button" data-tutorial-open aria-haspopup="dialog" aria-controls="inputTutorial">Open the Input Tutorial →</button> <button class="tour-btn" type="button" id="pageTourBtn" data-tour-open>Take the page tour →</button></p>
   </section>
 
   <!-- ================= WORKSPACE ================= -->
@@ -177,6 +177,7 @@
     <p class="tut-note">Tips: one answer per prompt — spaces are fine inside an answer (Sum with input: all numbers on one line). Programs with several prompts ask one value at a time. Backspace on an empty prompt removes the previous answer. Clear output cancels a waiting run. If the program stops because it ran out of input, click “Add another input &amp; re-run” (it adds one value each time). Privacy: code runs on the free public Judge0 CE service — don't submit private data.</p>
     <div class="tut-actions">
       <button class="btn btn-primary" id="inputTutorialTry" type="button">Try the Sum with input example</button>
+      <button class="btn btn-ghost" id="tutTourBtn" type="button">Take the page tour</button>
       <button class="btn btn-ghost" id="inputTutorialDone" type="button">Got it</button>
     </div>
     </div>
@@ -213,6 +214,21 @@
   </div>
 </div>
 
-<script type="module" src="js/programming.js?v=6"></script>
+<div id="tourOverlay" hidden>
+  <div id="tourSpot" aria-hidden="true"></div>
+  <div id="tourTip" class="tour-tip" role="dialog" aria-modal="false" aria-labelledby="tourTitle" aria-describedby="tourBody">
+    <p class="tour-count" id="tourStepCount">Step 1 of 12</p>
+    <h2 id="tourTitle">…</h2>
+    <p id="tourBody">…</p>
+    <span id="tourLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+    <div class="tour-actions">
+      <button type="button" class="btn btn-ghost btn-small" id="tourSkip">Skip tour</button>
+      <button type="button" class="btn btn-ghost btn-small" id="tourBack">Back</button>
+      <button type="button" class="btn btn-primary btn-small" id="tourNext">Next</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/programming.js?v=7"></script>
 </body>
 </html>

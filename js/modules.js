@@ -122,6 +122,22 @@ function scrollPageTo(top) {
   safe(() => window.scrollTo({ top: y, behavior }), undefined);
 }
 
+function navScrollOffset() {
+  try {
+    const n = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'));
+    if (Number.isFinite(n) && n > 0) return n + 12;
+  } catch (e) { /* fall through to the historic 72+12 */ }
+  return 84;
+}
+
+function isStackedWorkspace() {
+  try {
+    return window.matchMedia('(max-width: 980px)').matches;
+  } catch (e) {
+    return false;
+  }
+}
+
 function freshCheck() {
   return { answered: false, picked: null, correct: false };
 }
@@ -210,7 +226,7 @@ async function copyToClipboard(text) {
     ta.style.left = '-1000px';
     ta.style.opacity = '0';
     document.body.appendChild(ta);
-    ta.focus();
+    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
     ta.select();
     ta.setSelectionRange(0, value.length);
     const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
@@ -510,7 +526,7 @@ function openSubject(id, opts) {
   } else if (options.scrollToLab) {
     scrollToElement(detailPane ? detailPane.querySelector('.lab-reader') : null);
   } else if (options.scrollTop) {
-    scrollPageTo(0);
+    scrollAfterWorkspaceChange();
   }
 }
 
@@ -567,9 +583,21 @@ function goToLesson(index) {
 
 function scrollToElement(el) {
   if (!el || typeof el.getBoundingClientRect !== 'function') return;
-  const navH = 84;
-  const top = el.getBoundingClientRect().top + window.scrollY - navH;
+  const top = el.getBoundingClientRect().top + window.scrollY - navScrollOffset();
   scrollPageTo(top);
+}
+
+function scrollAfterWorkspaceChange() {
+  // Stacked (mobile) layout: the subject list sits above the detail pane,
+  // so scrolling to 0 strands the user at the page top with the new subject
+  // below the fold. Land on the detail top under the fixed nav instead
+  // (clamped to 0 only when the detail top is already at/above the fold).
+  // Desktop keeps the historic go-to-top behavior unchanged.
+  if (isStackedWorkspace()) {
+    scrollToElement(detailPane);
+  } else {
+    scrollPageTo(0);
+  }
 }
 
 /* ============================================================
@@ -665,7 +693,7 @@ function renderDetail() {
         view: 'quiz',
         title: 'Quiz',
         meta: quizMeta,
-        done: stats.quizAttempted
+        done: (prog.quizTotal > 0 && prog.quizBest >= Math.ceil(prog.quizTotal * 0.8))
       }
     ];
     if (stats.labs.length > 0) {
@@ -1421,6 +1449,50 @@ function topicTitleOf(topic, index) {
   return t.title != null && String(t.title).trim() !== '' ? String(t.title) : 'Topic ' + (index + 1);
 }
 
+/* Deterministic per-question option shuffle (kills answer-position bias in quiz/quick-check data). */
+function shuffledIndices(count, seedText) {
+  const idx = Array.from({ length: count }, (_, i) => i);
+  let h = 2166136261;
+  const s = String(seedText || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  let seed = (h >>> 0) || 1;
+  const rnd = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    seed >>>= 0;
+    return seed / 4294967296;
+  };
+  for (let i = idx.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = idx[i];
+    idx[i] = idx[j];
+    idx[j] = t;
+  }
+  return idx;
+}
+
+function scrollFeedbackIntoView(node) {
+  if (!node || typeof node.scrollIntoView !== 'function') return;
+  try {
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    node.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  } catch (err) {
+    try { node.scrollIntoView(); } catch (e) { /* best-effort */ }
+  }
+}
+
+const PLAYGROUND_LANG = { mobile: 'dart', python: 'python', java: 'java', cpp: 'cpp' };
+
+function playgroundHref(codeText) {
+  const lang = PLAYGROUND_LANG[currentId];
+  if (!lang || !codeText) return null;
+  return 'programming.html?lang=' + encodeURIComponent(lang) + '&code=' + encodeURIComponent(String(codeText));
+}
+
 function topicBodyHtml(topic) {
   const t = topic && typeof topic === 'object' ? topic : {};
   const rawBody = Array.isArray(t.body) ? t.body : (typeof t.body === 'string' ? [t.body] : []);
@@ -1431,14 +1503,21 @@ function topicBodyHtml(topic) {
   if (code && typeof code === 'object') {
     const codeText = code.code != null ? String(code.code) : '';
     if (codeText !== '' || (code.caption != null && String(code.caption).trim() !== '')) {
+      const pgHref = playgroundHref(codeText);
       html +=
         '<div class="code-block">' +
-          '<div class="code-cap">' + esc(code.caption || 'Code') + '</div>' +
+          '<div class="code-cap"><span>' + esc(code.caption || 'Code') + '</span>' +
+          '<button class="btn btn-ghost btn-small code-copy" type="button">Copy code</button>' +
+          (pgHref ? '<a class="btn btn-ghost btn-small code-open" href="' + esc(pgHref) + '">Open in Programming</a>' : '') +
+          '</div>' +
           '<pre><code>' + esc(codeText) + '</code></pre>' +
         '</div>';
     }
   } else if (typeof code === 'string' && code.trim() !== '') {
-    html += '<div class="code-block"><div class="code-cap">Code</div><pre><code>' + esc(code) + '</code></pre></div>';
+    const pgHref2 = playgroundHref(code);
+    html += '<div class="code-block"><div class="code-cap"><span>Code</span><button class="btn btn-ghost btn-small code-copy" type="button">Copy code</button>' +
+      (pgHref2 ? '<a class="btn btn-ghost btn-small code-open" href="' + esc(pgHref2) + '">Open in Programming</a>' : '') +
+      '</div><pre><code>' + esc(code) + '</code></pre></div>';
   }
 
   if (!html) html = '<p>No notes for this topic.</p>';
@@ -1520,7 +1599,10 @@ function renderLessons(body, tdata) {
     const answered = lessonCheck.answered;
     const picked = lessonCheck.picked;
     const correct = lessonCheck.correct;
-    const optsHtml = checkOptions.map((opt, i) => {
+    const checkOrder = shuffledIndices(checkOptions.length, currentId + '|' + currentTerm + '|' + selectedLesson + '|' + check.question);
+    const optsHtml = checkOrder.map((origIdx) => {
+      const i = origIdx;
+      const opt = checkOptions[i];
       let cls = 'check-opt';
       if (answered) {
         if (i === checkAnswer) cls += ' correct';
@@ -1542,7 +1624,8 @@ function renderLessons(body, tdata) {
   const done = doneSet.has(selectedLesson);
   const hasNext = selectedLesson < lessons.length - 1;
   let primaryLabel;
-  if (!done) primaryLabel = 'Mark complete &amp; continue';
+  const checkSkipped = checkValid && !(lessonCheck.answered && lessonCheck.correct);
+  if (!done) primaryLabel = checkSkipped ? 'Mark complete (check skipped) &amp; continue' : 'Mark complete &amp; continue';
   else if (hasNext) primaryLabel = 'Next lesson →';
   else primaryLabel = 'Start flashcards →';
 
@@ -1602,6 +1685,32 @@ function renderLessons(body, tdata) {
       '</div>';
 
     renderVisual(panel.querySelector('#topicVisual'), topic && typeof topic === 'object' ? topic.visual : null);
+
+    panel.querySelectorAll('.code-copy').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const block = btn.closest('.code-block');
+        const codeEl = block ? block.querySelector('pre code') : null;
+        if (!codeEl) return;
+        const ok = await copyToClipboard(codeEl.textContent || '');
+        if (!ok) {
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(codeEl);
+            const sel = window.getSelection();
+            if (sel) {
+              sel.removeAllRanges();
+              sel.addRange(range);
+            }
+          } catch (err) { /* selection is a best-effort fallback */ }
+        }
+        btn.textContent = ok ? 'Copied!' : 'Press Ctrl+C';
+        if (btn._codeCopyTimer) clearTimeout(btn._codeCopyTimer);
+        btn._codeCopyTimer = setTimeout(() => {
+          if (btn.isConnected) btn.textContent = 'Copy code';
+        }, 1600);
+        if (btn.isConnected) focusElement(btn);
+      });
+    });
 
     const prevTopic = panel.querySelector('#topicPrev');
     if (prevTopic) {
@@ -1735,6 +1844,7 @@ function renderLessons(body, tdata) {
           feedback.hidden = false;
           feedback.classList.add(correct ? 'ok' : 'no');
           feedback.textContent = (correct ? 'Correct.' : 'Not quite.') + (check.explain ? ' ' + String(check.explain) : '');
+          scrollFeedbackIntoView(feedback);
           focusElement(feedback);
         }
       });
@@ -1860,7 +1970,7 @@ function renderFlashcards(body, tdata) {
   if (clueBtn) {
     clueBtn.addEventListener('click', () => {
       setClueShown(!flashClueShown, true);
-      clueBtn.focus();
+      focusElement(clueBtn);
     });
   }
   const frontFace = cardEl ? cardEl.querySelector('.card-front') : null;
@@ -2019,7 +2129,10 @@ function renderQuiz(body, tdata) {
   const pickedSaved = quizAnswers[quizIndex];
   const alreadyAnswered = quizAnswered;
 
-  const optsHtml = options.map((opt, i) => {
+  const quizOrder = shuffledIndices(options.length, currentId + '|' + currentTerm + '|quiz|' + quizIndex + '|' + (q.q || ''));
+  const optsHtml = quizOrder.map((origIdx, pos) => {
+    const i = origIdx;
+    const opt = options[i];
     let cls = 'quiz-opt';
     if (alreadyAnswered) {
       if (i === answerIdx) cls += ' correct';
@@ -2027,7 +2140,7 @@ function renderQuiz(body, tdata) {
     }
     return (
       '<button class="' + cls + '" data-i="' + i + '" type="button"' + (alreadyAnswered ? ' disabled' : '') + '>' +
-        '<span class="opt-letter">' + esc(letters[i] || String(i + 1)) + '</span>' + esc(opt) +
+        '<span class="opt-letter">' + esc(letters[pos] || String(pos + 1)) + '</span>' + esc(opt) +
       '</button>'
     );
   }).join('');
@@ -2099,6 +2212,7 @@ function renderQuiz(body, tdata) {
         const note = document.getElementById('quizNote');
         if (note) note.textContent = isLast ? 'Ready to see your results.' : 'Press Next to continue.';
         if (nextBtn) nextBtn.disabled = false;
+        scrollFeedbackIntoView(fb ? fb.querySelector('.quiz-feedback') || fb : null);
         focusElement(nextBtn);
       });
     });
@@ -2294,6 +2408,7 @@ function renderLabs(body, tdata) {
                     '<h4 class="template-title">' + esc(title) + '</h4>' +
                   '</div>' +
                   '<button class="btn btn-ghost btn-small template-copy" type="button" data-template="' + i + '" aria-label="Copy code: ' + esc(title) + '">Copy code</button>' +
+                  (() => { const href = playgroundHref(tpl.code || ''); return href ? '<a class="btn btn-ghost btn-small template-open" href="' + esc(href) + '">Open in Programming</a>' : ''; })() +
                 '</div>' +
                 '<pre class="template-code" tabindex="0"><code>' + esc(tpl.code) + '</code></pre>' +
               '</article>'
@@ -2698,7 +2813,7 @@ if (searchForm) {
     searchQuery = q;
     renderSubjectList();
     renderDetail();
-    scrollPageTo(0);
+    scrollAfterWorkspaceChange();
   });
 }
 

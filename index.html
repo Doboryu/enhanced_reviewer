@@ -12,9 +12,9 @@
     if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=6">
-<link rel="stylesheet" href="css/base.css?v=6">
-<link rel="stylesheet" href="css/home.css?v=6">
+<link rel="stylesheet" href="css/tokens.css?v=7">
+<link rel="stylesheet" href="css/base.css?v=7">
+<link rel="stylesheet" href="css/home.css?v=7">
 </head>
 <body>
 
@@ -74,6 +74,21 @@
         <p class="cta-note" id="ctaNote">6 subjects · Prelim available</p>
       </div>
     </div>
+  </section>
+
+  <!-- ================= PERSONALIZED ================= -->
+  <section id="personalPanel" class="personal-panel" aria-labelledby="personalTitle">
+    <p class="kicker">For you</p>
+    <h2 id="personalTitle">Your learning, personalized.</h2>
+    <p id="personalSummary">Start with Prelim lessons, then try flashcards after each lesson — or choose your level below and we&rsquo;ll tailor your next steps. Progress is saved in this browser.</p>
+    <div class="learn-level" role="group" aria-label="Your current level">
+      <button type="button" class="level-btn" data-level="beginner" aria-pressed="true">Beginner</button>
+      <button type="button" class="level-btn" data-level="intermediate" aria-pressed="false">Intermediate</button>
+      <button type="button" class="level-btn" data-level="expert" aria-pressed="false">Expert</button>
+    </div>
+    <div id="personalSuggestions" class="personal-suggestions"></div>
+    <span id="personalLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+    <noscript><style>.learn-level{display:none}</style></noscript>
   </section>
 
   <!-- ================= HOW IT WORKS ================= -->
@@ -155,6 +170,6 @@
   </div>
 </div>
 
-<script type="module" src="js/home.js?v=6"></script>
+<script type="module" src="js/home.js?v=7"></script>
 </body>
 </html>

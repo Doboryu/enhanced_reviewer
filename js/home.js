@@ -8,7 +8,7 @@ import { initTheme } from './theme.js';
 import { initMobileNav } from './utils.js';
 // Lightweight generated index (counts only) keeps the landing page fast.
 import { SUBJECTS_INDEX as SUBJECTS, TERMS } from './data/subjects.index.js';
-import { getContinueTarget, getSubjectSummary } from './progress.js';
+import { getContinueTarget, getPersonalizedTips, getSubjectSummary } from './progress.js';
 
 initTheme(document.getElementById('themeToggle'));
 initMobileNav(document.getElementById('navLinks'), document.getElementById('hamburger'));
@@ -194,5 +194,149 @@ function setupCta() {
   primaryCta.removeAttribute('aria-label');
 }
 
+/* ---------- Personalized panel ---------- */
+const LEVEL_KEY = 'ml-learn-level-v1';
+const LEVELS = ['beginner', 'intermediate', 'expert'];
+const personalSummary = document.getElementById('personalSummary');
+const personalSuggestions = document.getElementById('personalSuggestions');
+const levelButtons = Array.prototype.slice.call(document.querySelectorAll('.level-btn[data-level]'));
+
+function sanitizeLevel(value) {
+  return LEVELS.includes(value) ? value : 'beginner';
+}
+
+function readLevel() {
+  try {
+    const stored = window.localStorage ? window.localStorage.getItem(LEVEL_KEY) : null;
+    return sanitizeLevel(stored);
+  } catch (err) {
+    return 'beginner';
+  }
+}
+
+function persistLevel(level) {
+  try {
+    if (window.localStorage) window.localStorage.setItem(LEVEL_KEY, sanitizeLevel(level));
+  } catch (err) {
+    // Storage blocked — level still applies for this visit.
+  }
+}
+
+function personalSummaryText(level, tips) {
+  if (!tips || typeof tips !== 'object' || !Array.isArray(tips.suggestions) || !tips.suggestions.length) {
+    return 'Tell us your level below and we\u2019ll point you to the best next step. Progress is saved in this browser.';
+  }
+
+  const startedCount = Number.isFinite(Number(tips.startedCount)) ? Number(tips.startedCount) : 0;
+  if (startedCount > 0 && tips.focusSubjectId) {
+    const focus = (Array.isArray(SUBJECTS) ? SUBJECTS : []).find(
+      (item) => item && item.id === tips.focusSubjectId
+    );
+    const focusName = focus ? focus.name || focus.id : tips.focusSubjectId;
+    const pct = focus ? safeSummary(focus).overallPct : 0;
+    const startedText =
+      'You\u2019ve started ' + startedCount + ' ' + (startedCount === 1 ? 'subject' : 'subjects') +
+      '. ' + focusName + ' needs the most attention (' + pct + '% complete) \u2014 continue there first.';
+    if (level === 'expert') return startedText + ' Labs, templates, and the quiz will stretch you further.';
+    if (level === 'intermediate') return startedText + ' Pair the next lessons with flashcards and a quiz check.';
+    return startedText + ' Lessons first, then flashcards after each one.';
+  }
+
+  if (level === 'expert') {
+    return 'Skip the basics: head for labs, templates, and quizzes in a programming subject.';
+  }
+  if (level === 'intermediate') {
+    return 'Ready for a mix? Pair a Prelim lesson with its quiz to check what stuck.';
+  }
+  return 'New here? Start with Prelim lessons, then try flashcards after each lesson \u2014 small steps, in order.';
+}
+
+function buildSuggestionCard(tip) {
+  if (!tip || typeof tip !== 'object') return null;
+  if (typeof tip.href !== 'string' || !tip.href) return null;
+  if (typeof tip.subjectId !== 'string' || !tip.subjectId) return null;
+
+  const subject = (Array.isArray(SUBJECTS) ? SUBJECTS : []).find(
+    (item) => item && item.id === tip.subjectId
+  );
+
+  const card = el('a', 'personal-card');
+  card.href = tip.href;
+
+  const topic = subject
+    ? [subject.code, subject.track].filter(Boolean).join(' · ') || subject.name || tip.subjectId
+    : tip.subjectId;
+  card.appendChild(el('span', 'personal-card-topic', topic));
+  card.appendChild(el('h3', 'personal-card-title', String(tip.title || 'Next step')));
+  card.appendChild(el('p', 'personal-card-blurb', String(tip.blurb || '')));
+
+  const cta = el('span', 'personal-card-cta');
+  cta.append('Open ');
+  const arrow = el('span', 'personal-card-arrow', '→');
+  arrow.setAttribute('aria-hidden', 'true');
+  cta.appendChild(arrow);
+  card.appendChild(cta);
+  return card;
+}
+
+function renderPersonal(level) {
+  const safeLevel = sanitizeLevel(level);
+
+  levelButtons.forEach((btn) => {
+    const active = btn.getAttribute('data-level') === safeLevel;
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+
+  let tips = null;
+  try {
+    tips = getPersonalizedTips(SUBJECTS, safeLevel);
+  } catch (err) {
+    tips = null;
+  }
+
+  if (personalSummary) {
+    personalSummary.textContent = personalSummaryText(safeLevel, tips);
+  }
+
+  if (!personalSuggestions) return;
+  personalSuggestions.textContent = '';
+
+  const list = tips && Array.isArray(tips.suggestions) ? tips.suggestions : [];
+  const cards = list.slice(0, 3).map(buildSuggestionCard).filter(Boolean);
+
+  if (!cards.length) {
+    const fallback = el('a', 'personal-card');
+    fallback.href = 'modules.html';
+    fallback.appendChild(el('span', 'personal-card-topic', 'Modules'));
+    fallback.appendChild(el('h3', 'personal-card-title', 'Browse subjects'));
+    fallback.appendChild(el(
+      'p',
+      'personal-card-blurb',
+      'Pick a subject and start with its Prelim lessons — progress is saved in this browser.'
+    ));
+    const cta = el('span', 'personal-card-cta');
+    cta.append('Open subjects ');
+    const arrow = el('span', 'personal-card-arrow', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    cta.appendChild(arrow);
+    fallback.appendChild(cta);
+    personalSuggestions.appendChild(fallback);
+    return;
+  }
+
+  cards.forEach((card) => personalSuggestions.appendChild(card));
+}
+
+levelButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const level = sanitizeLevel(btn.getAttribute('data-level'));
+    persistLevel(level);
+    renderPersonal(level);
+    const live = document.getElementById('personalLive');
+    if (live) live.textContent = 'Showing ' + level + ' suggestions.';
+  });
+});
+
+renderPersonal(readLevel());
 renderSubjects();
 setupCta();

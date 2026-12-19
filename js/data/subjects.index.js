@@ -90,9 +90,9 @@ export const SUBJECTS_INDEX = [
     "format": "LEC + LAB",
     "terms": {
       "prelim": {
-        "lessons": 4,
-        "flashcards": 6,
-        "quiz": 5,
+        "lessons": 5,
+        "flashcards": 11,
+        "quiz": 10,
         "labSteps": 24
       },
       "midterm": null,

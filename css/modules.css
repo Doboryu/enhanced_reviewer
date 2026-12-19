@@ -138,7 +138,7 @@
 .subject-bar { display: block; margin-top: 6px; height: 3px; }
 
 /* ---------- Detail pane + empty state ---------- */
-.detail-pane { min-width: 0; }
+.detail-pane { min-width: 0; scroll-margin-top: calc(var(--nav-h) + 12px); }
 .detail-empty {
   padding: 72px 40px;
   color: var(--ink-muted);
@@ -422,6 +422,10 @@
   background: var(--paper-soft);
 }
 .code-cap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -430,6 +434,8 @@
   padding: 9px 14px;
   border-bottom: 1px solid var(--line);
 }
+.code-cap > span { margin-right: auto; }
+.code-cap .btn { flex-shrink: 0; }
 .code-block pre {
   margin: 0;
   padding: 15px 14px;
@@ -494,7 +500,9 @@
 }
 .check-opt:hover:not(:disabled) { border-color: var(--ink); background: var(--accent-soft); }
 .check-opt.correct { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.check-opt.correct::after { content: " ✓"; font-weight: 700; }
 .check-opt.wrong { background: var(--accent); border-color: var(--accent); color: #14213D; }
+.check-opt.wrong::after { content: " ✗"; font-weight: 700; }
 .check-opt:disabled { cursor: default; }
 .check-opt:disabled:not(.correct):not(.wrong) { opacity: 0.55; }
 .check-feedback {
@@ -779,6 +787,8 @@
 .quiz-opt.wrong { background: var(--accent); border-color: var(--accent); color: #14213D; }
 .quiz-opt.correct .opt-letter,
 .quiz-opt.wrong .opt-letter { color: inherit; opacity: 0.8; }
+.quiz-opt.correct .opt-letter::after { content: "✓"; margin-left: 2px; }
+.quiz-opt.wrong .opt-letter::after { content: "✗"; margin-left: 2px; }
 .quiz-opt:disabled { cursor: default; }
 .quiz-opt:disabled:not(.correct):not(.wrong) { opacity: 0.6; }
 
@@ -1819,6 +1829,7 @@
 }
 .template-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -1844,7 +1855,8 @@
   line-height: 1.3;
   color: var(--ink);
 }
-.template-copy {
+.template-copy,
+.template-open {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

@@ -202,17 +202,15 @@ export function getTermProgress(subjectId, termKey) {
   };
 }
 
-/** True when any stored entry for the subject has activity or progress. */
+/** True when any stored entry for the subject has real activity (not merely a viewed term). */
 function hasEntryProgress(entry) {
   if (!entry) return false;
   return (
-    entry.last > 0 ||
     entry.lessons.length > 0 ||
     entry.flashKnown.length > 0 ||
     entry.labSteps.length > 0 ||
     entry.quizAttempts > 0 ||
-    entry.quizBest > 0 ||
-    entry.quizTotal > 0
+    entry.quizBest > 0
   );
 }
 
@@ -380,6 +378,245 @@ export function touchActivity(subjectId, termKey, view) {
   updateTerm(subjectId, termKey, (entry) => {
     if (typeof view === 'string' && view) entry.lastView = view;
   });
+}
+
+/* ------------------------------------------------------------
+   Personalized tips (landing page)
+   ------------------------------------------------------------ */
+
+const LEARN_LEVELS = ['beginner', 'intermediate', 'expert'];
+
+function sanitizeLevel(level) {
+  return typeof level === 'string' && LEARN_LEVELS.includes(level) ? level : 'beginner';
+}
+
+function subjectNameOf(subject) {
+  const name = subject && typeof subject.name === 'string' ? subject.name.trim() : '';
+  if (name) return name;
+  const id = subject && isKey(subject.id) ? subject.id : '';
+  return id ? id.charAt(0).toUpperCase() + id.slice(1) : 'this subject';
+}
+
+/** First available term for a subject (prefers prelim), else null. */
+function pickTerm(subject) {
+  const fallback = { key: 'prelim', term: null };
+  try {
+    const terms = subject && subject.terms && typeof subject.terms === 'object' && !Array.isArray(subject.terms)
+      ? subject.terms
+      : null;
+    if (!terms) return fallback;
+    const prelim = terms.prelim;
+    if (prelim && typeof prelim === 'object' && !Array.isArray(prelim)) {
+      return { key: 'prelim', term: prelim };
+    }
+    for (const key of Object.keys(terms)) {
+      const term = terms[key];
+      if (term && typeof term === 'object' && !Array.isArray(term)) return { key, term };
+    }
+  } catch (e) {
+    // Fall through to prelim default.
+  }
+  return fallback;
+}
+
+/** True for LEC+LAB subjects: format field, or any lab-step counts/arrays. */
+function isLabSubject(subject) {
+  try {
+    const format = subject && typeof subject.format === 'string' ? subject.format.toUpperCase() : '';
+    if (format.includes('LAB')) return true;
+    const { term } = pickTerm(subject);
+    if (!term) return false;
+    if (countOf(term.labSteps) > 0) return true;
+    if (Array.isArray(term.labLessons)) {
+      for (const lab of term.labLessons) {
+        if (lab && Array.isArray(lab.steps) && lab.steps.length > 0) return true;
+      }
+    }
+    if (term.lab && Array.isArray(term.lab.steps) && term.lab.steps.length > 0) return true;
+  } catch (e) {
+    // Ignore malformed subjects.
+  }
+  return false;
+}
+
+function tipHref(subjectId, termKey, view) {
+  return (
+    'modules.html?subject=' + encodeURIComponent(subjectId) +
+    '&term=' + encodeURIComponent(termKey) +
+    '&view=' + encodeURIComponent(view)
+  );
+}
+
+function makeTip(subject, termKey, view, title, blurb) {
+  return {
+    subjectId: subject.id,
+    term: termKey,
+    view,
+    title,
+    blurb,
+    href: tipHref(subject.id, termKey, view)
+  };
+}
+
+/**
+ * Personalized next-step suggestions for the landing panel.
+ * Defensive: bad/missing index, unknown ids, corrupt storage, and
+ * counts-vs-arrays term shapes are all handled via getSubjectSummary.
+ * Never throws.
+ * @returns {{startedCount:number, totalPctAvg:number, level:string,
+ *   focusSubjectId:(string|null), focusSubject:(string|null),
+ *   suggestions:Array<{subjectId:string, term:string, view:string,
+ *     title:string, blurb:string, href:string}>}}
+ */
+export function getPersonalizedTips(subjectsIndex, level) {
+  const safeLevel = sanitizeLevel(level);
+  const empty = {
+    startedCount: 0,
+    totalPctAvg: 0,
+    level: safeLevel,
+    focusSubjectId: null,
+    focusSubject: null,
+    suggestions: []
+  };
+  try {
+    const list = (Array.isArray(subjectsIndex) ? subjectsIndex : [])
+      .filter((s) => s && typeof s === 'object' && isKey(s.id));
+
+    if (!list.length) return empty;
+
+    // Summaries per subject (each guarded so one bad subject can't break all).
+    const summaries = list.map((subject) => {
+      try {
+        const raw = getSubjectSummary(subject);
+        const pct = Number(raw && raw.overallPct);
+        return {
+          started: Boolean(raw && raw.started),
+          overallPct: Number.isFinite(pct) ? Math.min(100, Math.max(0, Math.round(pct))) : 0
+        };
+      } catch (e) {
+        return { started: false, overallPct: 0 };
+      }
+    });
+
+    const startedIdx = [];
+    summaries.forEach((summary, i) => {
+      if (summary.started) startedIdx.push(i);
+    });
+
+    const suggestions = [];
+    const seenHrefs = new Set();
+    const push = (tip) => {
+      if (!tip || suggestions.length >= 3 || seenHrefs.has(tip.href)) return;
+      seenHrefs.add(tip.href);
+      suggestions.push(tip);
+    };
+
+    const labSubjects = list.filter((s) => isLabSubject(s));
+    const firstLab = labSubjects[0] || list[0];
+    const secondLab = labSubjects[1] || list.find((s) => s !== firstLab) || firstLab;
+    const termOf = (s) => pickTerm(s).key;
+
+    if (!startedIdx.length) {
+      const firstName = subjectNameOf(firstLab);
+      const secondName = subjectNameOf(secondLab);
+
+      if (safeLevel === 'expert') {
+        push(makeTip(firstLab, termOf(firstLab), isLabSubject(firstLab) ? 'lab' : 'quiz',
+          'Jump into labs & templates — ' + firstName,
+          'Skip the basics. Work the hands-on labs and templates in ' + firstName + ', then test yourself with its quiz.'));
+        push(makeTip(secondLab, termOf(secondLab), isLabSubject(secondLab) ? 'lab' : 'lessons',
+          'More labs — ' + secondName,
+          'Keep the momentum with the ' + secondName + ' labs and templates, and check your understanding as you go.'));
+        push(makeTip(firstLab, termOf(firstLab), 'quiz',
+          'Challenge the ' + firstName + ' quiz',
+          'Use the Prelim quiz to find gaps fast, then revisit only the lessons you missed.'));
+      } else if (safeLevel === 'intermediate') {
+        push(makeTip(firstLab, termOf(firstLab), 'lessons',
+          'Start ' + firstName + ' Prelim lessons',
+          'Work through the Prelim lessons in ' + firstName + ' — one focused topic at a time.'));
+        push(makeTip(firstLab, termOf(firstLab), 'quiz',
+          'Check yourself with the ' + firstName + ' quiz',
+          'After the lessons, take the Prelim quiz for instant feedback on what stuck.'));
+        push(makeTip(secondLab, termOf(secondLab), 'lessons',
+          'Then try ' + secondName,
+          'Apply the same pattern in ' + secondName + ': Prelim lessons first, then its flashcards and quiz.'));
+      } else {
+        push(makeTip(firstLab, termOf(firstLab), 'lessons',
+          'Start with ' + firstName + ' lessons',
+          'Begin with the Prelim lessons in ' + firstName + '. Read one at a time — no rush.'));
+        push(makeTip(secondLab, termOf(secondLab), 'lessons',
+          'Also try ' + secondName + ' lessons',
+          'The Prelim lessons in ' + secondName + ' are a friendly second subject to explore.'));
+        push(makeTip(firstLab, termOf(firstLab), 'flashcards',
+          'Try flashcards after each lesson',
+          'After each lesson, flip the ' + firstName + ' flashcards to lock in the key ideas before moving on.'));
+      }
+
+      return { ...empty, level: safeLevel, suggestions };
+    }
+
+    // Focus = started subject with the lowest overall % (tie -> first).
+    let focusIdx = startedIdx[0];
+    for (const i of startedIdx) {
+      if (summaries[i].overallPct < summaries[focusIdx].overallPct) focusIdx = i;
+    }
+    const focus = list[focusIdx];
+    const focusName = subjectNameOf(focus);
+    const focusTerm = termOf(focus);
+    const focusLab = isLabSubject(focus);
+    const focusPct = summaries[focusIdx].overallPct;
+    const totalPctAvg = startedIdx.length
+      ? Math.round(startedIdx.reduce((sum, i) => sum + summaries[i].overallPct, 0) / startedIdx.length)
+      : 0;
+
+    const continueTitle =
+      safeLevel === 'expert' ? 'Finish ' + focusName + ' lessons fast' :
+      safeLevel === 'intermediate' ? 'Continue ' + focusName + ' lessons' :
+      'Continue ' + focusName + ' — one lesson at a time';
+    const continueBlurb =
+      safeLevel === 'expert'
+        ? 'You are at ' + focusPct + '% in ' + focusName + '. Skim the remaining Prelim lessons you need, then move on to labs and the quiz.'
+        : 'You are at ' + focusPct + '% in ' + focusName + '. Pick up the next Prelim lesson right where you left off.';
+    push(makeTip(focus, focusTerm, 'lessons', continueTitle, continueBlurb));
+
+    push(makeTip(focus, focusTerm, 'flashcards',
+      'Review ' + focusName + ' flashcards',
+      safeLevel === 'beginner'
+        ? 'Flip through the flashcards after your lessons to lock in what you just read.'
+        : 'Refresh the Prelim flashcards in ' + focusName + ' — mark what you know and revisit the rest.'));
+
+    if (safeLevel === 'expert' && focusLab) {
+      push(makeTip(focus, focusTerm, 'lab',
+        'Stretch with ' + focusName + ' labs & templates',
+        'Apply it hands-on: work the ' + focusName + ' labs and templates step by step.'));
+    } else {
+      push(makeTip(focus, focusTerm, 'quiz',
+        'Test yourself with the ' + focusName + ' quiz',
+        safeLevel === 'expert'
+          ? 'Use the Prelim quiz to expose gaps, then target your remaining study time.'
+          : 'Take the Prelim quiz for instant feedback and explanations.'));
+    }
+
+    // Fill (only if a duplicate was dropped) without ever using lab wrongly.
+    if (suggestions.length < 3) {
+      push(makeTip(focus, focusTerm, focusLab && safeLevel !== 'expert' ? 'lab' : 'lessons',
+        focusLab ? 'Try the ' + focusName + ' labs' : 'Keep going in ' + focusName,
+        focusLab
+          ? 'When you are ready, apply the lessons in the hands-on ' + focusName + ' labs.'
+          : 'Continue through the remaining Prelim topics in ' + focusName + ' at your own pace.'));
+    }
+
+    return {
+      startedCount: startedIdx.length,
+      totalPctAvg,
+      level: safeLevel,
+      focusSubjectId: focus.id,
+      focusSubject: focus.id,
+      suggestions
+    };
+  } catch (e) {
+    return empty;
+  }
 }
 
 /** Wipe all saved progress for this site. */

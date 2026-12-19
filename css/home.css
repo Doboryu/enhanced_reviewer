@@ -5,6 +5,7 @@
 
 /* ---------- Layout wrappers ---------- */
 .hero,
+.personal-panel,
 .how,
 .subjects {
   position: relative;
@@ -112,6 +113,188 @@
   background: var(--accent);
   flex-shrink: 0;
 }
+
+/* ---------- Personalized panel ---------- */
+.personal-panel {
+  padding-top: clamp(34px, 4.5vw, 52px);
+  padding-bottom: clamp(34px, 4.5vw, 52px);
+  background: var(--paper-soft);
+  border-bottom: 1px solid var(--line-strong);
+  transition: background .35s var(--ease), border-color .35s var(--ease);
+}
+
+.personal-panel > * {
+  width: 100%;
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Visually-hidden live region must keep its 1px width despite the > * rule above */
+.personal-panel > .sr-only {
+  width: 1px;
+  max-width: none;
+  margin: -1px;
+}
+
+.personal-panel .kicker { margin-bottom: 16px; }
+
+.personal-panel h2 {
+  font-size: clamp(26px, 3.4vw, 40px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin-bottom: 14px;
+}
+
+#personalSummary {
+  max-width: 640px;
+  margin-left: 0;
+  margin-bottom: 22px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.learn-level {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-bottom: 26px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+}
+
+.level-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: transparent;
+  transition: color .25s, background .35s var(--ease);
+}
+
+.level-btn + .level-btn { border-left: 1px solid var(--line-strong); }
+
+.level-btn:hover { color: var(--accent-text); }
+
+.level-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.level-btn[aria-pressed="true"]:hover { color: var(--paper); }
+
+.level-btn:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.personal-suggestions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 22px);
+}
+
+.personal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+  padding: 22px 20px 18px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  transition:
+    transform .28s var(--ease),
+    box-shadow .28s var(--ease),
+    border-color .25s,
+    background .35s var(--ease);
+}
+
+.personal-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .3s var(--ease);
+}
+
+.personal-card:hover,
+.personal-card:focus-visible {
+  border-color: var(--ink);
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.personal-card:hover::before,
+.personal-card:focus-visible::before { transform: scaleX(1); }
+
+.personal-card:active {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.personal-card-topic {
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+}
+
+.personal-card-title {
+  margin-bottom: 8px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.personal-card-blurb {
+  margin-bottom: 20px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.personal-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.personal-card-arrow {
+  display: inline-block;
+  color: var(--accent-text);
+  transition: transform .25s var(--ease);
+}
+
+.personal-card:hover .personal-card-arrow,
+.personal-card:focus-visible .personal-card-arrow { transform: translateX(5px); }
 
 /* ---------- How it works ---------- */
 .how {
@@ -398,6 +581,7 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
   .subjects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .personal-suggestions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 980px) {
@@ -443,6 +627,9 @@
 }
 
 @media (max-width: 640px) {
+  .personal-suggestions { grid-template-columns: 1fr; }
+  .learn-level { display: flex; width: 100%; }
+  .level-btn { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: 11px; }
   .subjects-grid { grid-template-columns: 1fr; }
   .subject-card { padding: 22px 20px 20px; }
   .sc-desc { margin-bottom: 20px; }
@@ -476,6 +663,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .personal-card,
+  .personal-card::before,
+  .personal-card-arrow,
+  .level-btn,
   .subject-card,
   .subject-card::before,
   .sc-arrow,
@@ -483,10 +674,16 @@
   .hero-link span,
   #primaryCta svg { transition: none; }
 
+  .personal-card:hover,
+  .personal-card:focus-visible,
+  .personal-card:active { transform: none; }
+
   .subject-card:hover,
   .subject-card:focus-visible,
   .subject-card:active { transform: none; }
 
+  .personal-card:hover .personal-card-arrow,
+  .personal-card:focus-visible .personal-card-arrow,
   .subject-card:hover .sc-arrow,
   .subject-card:focus-visible .sc-arrow,
   .hero-link:hover span,

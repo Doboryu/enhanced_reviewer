@@ -50,8 +50,9 @@
   line-height: 1.7;
   color: var(--ink-muted);
 }
-/* Secondary above-the-fold tutorial trigger near the lead paragraph */
-.tutorial-link {
+/* Secondary above-the-fold tutorial trigger near the lead paragraph. */
+.tutorial-link,
+.tour-link {
   display: inline-block;
   padding: 3px 0;
   font: inherit;
@@ -64,8 +65,38 @@
   text-underline-offset: 3px;
   transition: color .2s, text-decoration-color .2s;
 }
-.tutorial-link:hover { color: var(--ink); text-decoration-color: var(--accent); }
-.tutorial-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.tutorial-link:hover,
+.tour-link:hover { color: var(--ink); text-decoration-color: var(--accent); }
+.tutorial-link:focus-visible,
+.tour-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+/* Page-tour launcher: a proper square (sharp-cornered) button beside the tutorial text link */
+.tour-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-left: 10px;
+  padding: 11px 18px;
+  min-height: 44px;
+  vertical-align: middle;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--accent-text);
+  background: var(--paper);
+  border: 1px solid var(--accent-text);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease);
+}
+.tour-btn:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.tour-btn:active { transform: translateY(1px); }
+.tour-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* ---------- Workspace layout ---------- */
 .pg-workspace {
@@ -1172,6 +1203,89 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
 [data-theme="dark"] .tut-actions { background: var(--paper-soft); }
 .tut-actions .btn { min-height: 44px; justify-content: center; }
 
+/* ---------- Guided tour (wave 7, UX_SPEC_V7 §1.2) ---------- */
+/* Transparent overlay: the dim comes from #tourSpot's box-shadow, so clicks
+   pass through everywhere except the tooltip card itself. */
+#tourOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 970; /* above nav (900), below glass/tutorial dialogs (980) */
+  pointer-events: none;
+}
+#tourOverlay[hidden] { display: none !important; }
+
+/* Spotlight outline over the current target; JS sets top/left/width/height
+   from the target rect (+padding) — no transforms here to fight it. */
+#tourSpot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border: 2px solid var(--accent-text);
+  border-radius: 0;
+  box-shadow: 0 0 0 9999px rgba(20, 33, 61, .45);
+  pointer-events: none;
+  transition: top .25s var(--ease), left .25s var(--ease), width .25s var(--ease), height .25s var(--ease);
+}
+
+.tour-tip {
+  position: fixed;
+  z-index: 1;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px;
+  font-family: var(--font);
+  color: var(--ink);
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-top: 4px solid var(--accent);
+  pointer-events: auto;
+  transition: top .25s var(--ease), left .25s var(--ease);
+}
+[data-theme="dark"] .tour-tip { background: var(--paper-soft); }
+
+.tour-count {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+}
+#tourTitle {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+#tourBody {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  overflow-wrap: break-word;
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+#tourSkip { margin-right: auto; }
+.tour-actions .btn { min-height: 40px; justify-content: center; }
+.tour-actions .btn:focus-visible,
+#tourSkip:focus-visible,
+#tourBack:focus-visible,
+#tourNext:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 980px) {
   .pg-workspace { grid-template-columns: minmax(0, 1fr); }
@@ -1198,7 +1312,9 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .pg-title { font-size: clamp(34px, 11vw, 48px); }
   .pg-lead { font-size: 14px; }
   .pg-guide { margin-top: 8px; font-size: 12.5px; }
-  .tutorial-link { min-height: 44px; padding: 10px 0 11px; }
+  .tutorial-link,
+  .tour-link { min-height: 44px; padding: 10px 0 11px; }
+  .tour-btn { margin-left: 0; margin-top: 10px; }
   .pg-side {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -1269,6 +1385,20 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .tut-note { margin-bottom: 16px; padding: 9px 10px 9px 12px; font-size: 12px; }
   .tut-actions { flex-direction: column; align-items: stretch; gap: 8px; }
   .tut-actions .btn { width: 100%; justify-content: center; }
+
+  /* Guided tour: bottom sheet. !important beats JS inline top/left/width;
+     the spotlight still tracks its target. */
+  .tour-tip {
+    position: fixed !important;
+    top: auto !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    max-width: none;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
 }
 
 /* Touch devices: guarantee comfortable tap targets for every page control */
@@ -1279,7 +1409,10 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .tutorial-link,
   .console-prompt-field,
   .console-ask-hint .use-suggested-btn,
+  .tour-link,
+  .tour-btn,
   .tut-close { min-height: 44px; }
+  .tour-actions .btn { min-height: 44px; }
   .run-bar .btn,
   .tutorial-btn { min-height: 46px; }
   .tut-close { width: 44px; height: 44px; }
@@ -1298,6 +1431,10 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .console-ask-hint .use-suggested-btn,
   .tutorial-btn,
   .tutorial-link,
+  .tour-link,
+  .tour-btn,
+  #tourSpot,
+  .tour-tip,
   .tut-close { transition: none; }
   .run-bar .btn { transition: none; }
   .run-bar .btn:hover:not(:disabled) { transform: none; }
