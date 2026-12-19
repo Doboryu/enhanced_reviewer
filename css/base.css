@@ -195,6 +195,48 @@
 .glass-title { font-size: clamp(24px, 6vw, 28px); font-weight: 700; line-height: 1.2; margin-bottom: 12px; padding-right: 48px; }
 .glass-text { font-size: 14px; line-height: 1.7; color: var(--ink-muted); }
 .glass-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+/* "Never remind me" toggle (prototype popup) */
+.glass-never {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+.glass-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+}
+.glass-toggle-track {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-soft);
+  position: relative;
+  transition: background .2s var(--ease), border-color .2s var(--ease);
+}
+.glass-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: var(--ink-muted);
+  transition: transform .2s var(--ease), background .2s var(--ease);
+}
+.glass-toggle:checked + .glass-toggle-track { background: var(--accent); border-color: var(--accent); }
+.glass-toggle:checked + .glass-toggle-track::after { transform: translateX(20px); background: #14213D; }
+.glass-toggle:focus-visible + .glass-toggle-track { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.glass-never:hover .glass-toggle-track { border-color: var(--ink); }
 .glass-close {
   position: absolute;
   top: 12px;
@@ -280,7 +322,9 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   .btn:hover:not(:disabled),
   .bar > i,
   .glass-card,
-  .glass-close { transition: none; animation: none; }
+  .glass-close,
+  .glass-toggle-track,
+  .glass-toggle-track::after { transition: none; animation: none; }
   .btn:hover,
   .btn:hover:not(:disabled) { transform: none; }
 }
