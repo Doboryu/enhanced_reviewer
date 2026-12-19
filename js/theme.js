@@ -13,7 +13,7 @@ function initGlassDialogs() {
     if (typeof document.addEventListener !== 'function') return;
     glassInitialized = true;
 
-    const PROTO_KEY = 'ml-proto-seen-v1';
+    const PROTO_KEY = 'ml-proto-never-v1'; // set ONLY when "Never remind me" is checked on dismiss
     let openState = null; // { backdrop, opener, inertTargets, addedAria }
     let protoSeenMemory = false; // in-memory fallback if storage is blocked
 
@@ -132,7 +132,15 @@ function initGlassDialogs() {
       const opener = state ? state.opener : null;
       let isProto = false;
       try { isProto = backdrop.id === 'protoModal'; } catch (e) { /* ignore */ }
-      if (isProto) persistProtoSeen();
+      if (isProto) {
+        // Show on every Programming visit unless "Never remind me" was checked before dismissing.
+        let neverRemind = false;
+        try {
+          const cb = backdrop.querySelector('#protoNever');
+          neverRemind = !!(cb && cb.checked);
+        } catch (e) { /* ignore */ }
+        if (neverRemind) persistProtoSeen();
+      }
       try { backdrop.hidden = true; } catch (e) { /* ignore */ }
       if (isCurrent) {
         openState = null;
@@ -230,7 +238,8 @@ function initGlassDialogs() {
       });
     } catch (e) { /* ignore */ }
 
-    // Prototype notice: first visit only, ~350ms after load
+    // Prototype notice: shown on every Programming visit (~350ms after load) unless
+    // the user previously checked "Never remind me" (persisted under PROTO_KEY).
     try {
       const maybeOpenProto = () => {
         try {
