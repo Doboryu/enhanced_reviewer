@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-hidden="true">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#F4EDE0" stroke="#14213D" stroke-width="2.5"/>
+
+  <!-- stepped connectors -->
+  <path d="M22 15 H32 V20.5 M39 32 H49 V37.5" fill="none" stroke="#14213D" stroke-width="2.5"/>
+  <polygon points="32,24.5 27.5,19.5 36.5,19.5" fill="#14213D"/>
+  <polygon points="49,41.5 44.5,36.5 53.5,36.5" fill="#14213D"/>
+
+  <!-- three process nodes -->
+  <rect x="8" y="8" width="14" height="14" rx="3" fill="#14213D"/>
+  <rect x="25" y="25" width="14" height="14" rx="3" fill="#FF6B5B"/>
+  <rect x="42" y="42" width="14" height="14" rx="3" fill="#14213D"/>
+</svg>

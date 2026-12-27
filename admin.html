@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Modules &amp; Lessons</title>
+<meta name="description" content="Admin view of student accounts and learning progress.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<!-- Apply the saved theme + color template before CSS paints (prevents flash between pages) -->
+<script>
+  try {
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    var mlTemplate = localStorage.getItem('ml-color-template');
+    if (mlTemplate === 'ocean' || mlTemplate === 'sunset' || mlTemplate === 'mono' || mlTemplate === 'forest' || mlTemplate === 'berry' || mlTemplate === 'sky' || mlTemplate === 'sepia') {
+      document.documentElement.setAttribute('data-color', mlTemplate);
+    } else {
+      document.documentElement.setAttribute('data-color', 'classic');
+    }
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="css/tokens.css?v=10">
+<link rel="stylesheet" href="css/base.css?v=10">
+<style>
+  .admin-main { position: relative; z-index: 1; padding: calc(var(--nav-h) + 40px) 32px 56px; }
+  .admin-wrap { max-width: 1060px; margin: 0 auto; }
+  .admin-intro { max-width: 640px; margin-bottom: 24px; }
+  .admin-intro h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 12px 0 10px; }
+  .admin-intro p { color: var(--ink-muted); font-size: 15px; line-height: 1.7; }
+  .admin-card {
+    background: var(--paper-soft);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--accent);
+    padding: 28px;
+    max-width: 560px;
+  }
+  .admin-card h2 { font-size: 22px; margin-bottom: 10px; }
+  .admin-card p { color: var(--ink-muted); font-size: 14.5px; line-height: 1.7; margin-bottom: 18px; }
+  .admin-status { color: var(--ink-muted); font-size: 14px; margin: 8px 0 20px; min-height: 1.5em; }
+  .admin-status.is-error { color: var(--accent-text); }
+  .admin-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .admin-search { flex: 1 1 260px; }
+  .admin-search label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 6px; }
+  .admin-search input {
+    width: 100%; padding: 12px 14px; font-size: 14px;
+    background: var(--paper); color: var(--ink);
+    border: 1px solid var(--line-strong);
+  }
+  .admin-search input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .admin-table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); background: var(--paper-soft); }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 720px; }
+  .admin-table th, .admin-table td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .admin-table th { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); background: var(--paper); }
+  .admin-table tbody tr[data-student-row] { cursor: pointer; }
+  .admin-table tbody tr[data-student-row]:hover { background: var(--accent-soft); }
+  .admin-table tbody tr.is-selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .admin-table td.num, .admin-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .admin-empty { padding: 22px 14px; color: var(--ink-muted); font-size: 14px; }
+  .admin-pagination { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  .admin-page-info { font-size: 13px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .admin-detail { margin-top: 28px; background: var(--paper-soft); border: 1px solid var(--line-strong); border-top: 4px solid var(--accent); padding: 24px; }
+  .admin-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+  .admin-detail h2 { font-size: 20px; line-height: 1.3; }
+  .admin-detail-meta { color: var(--ink-muted); font-size: 13.5px; line-height: 1.7; margin-bottom: 14px; }
+  .admin-subject { border-top: 1px solid var(--line); padding: 14px 0; }
+  .admin-subject h3 { font-size: 15px; margin-bottom: 6px; }
+  .admin-subject h3 .admin-subject-pct { color: var(--ink-muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .admin-terms { display: flex; flex-wrap: wrap; gap: 8px; }
+  .admin-term-chip { border: 1px solid var(--line-strong); padding: 5px 10px; font-size: 12.5px; background: var(--paper); }
+  .admin-term-chip strong { color: var(--accent-text); font-variant-numeric: tabular-nums; }
+  .admin-detail-status { color: var(--ink-muted); font-size: 14px; margin-top: 8px; }
+  .admin-detail-status.is-error { color: var(--accent-text); }
+  @media (max-width: 640px) {
+    .admin-main { padding: calc(var(--nav-h) + 28px) 16px 44px; }
+    .admin-card, .admin-detail { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#mainContent">Skip to content</a>
+
+<!-- Animated background -->
+<div class="bg-anim" aria-hidden="true">
+  <span class="s ring r1"></span>
+  <span class="s ring r2"></span>
+  <span class="s sq s1"></span>
+  <span class="s sq s2"></span>
+  <span class="s dot d1"></span>
+  <span class="s dot d2"></span>
+  <span class="s dot d3"></span>
+  <span class="s cross cr1"></span>
+  <span class="s bar ln1"></span>
+</div>
+
+<!-- ================= NAV ================= -->
+<header class="nav" id="nav">
+  <a class="brand" href="index.html" aria-label="Modules / Lessons — home">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Modules / Lessons</span>
+  </a>
+  <nav class="nav-links" aria-label="Primary">
+    <a href="index.html">Home</a>
+    <a href="modules.html">Modules</a>
+    <a href="programming.html">Programming</a>
+  </nav>
+  <div class="nav-actions">
+    <button class="icon-btn" id="themeToggle" aria-label="Switch to dark theme" title="Switch theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12.8A8 8 0 1 1 11.2 4a6.5 6.5 0 0 0 8.8 8.8Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="admin-main" id="mainContent" tabindex="-1">
+  <div class="admin-wrap">
+    <section class="admin-intro" aria-labelledby="adminTitle">
+      <p class="kicker">Site owner</p>
+      <h1 id="adminTitle">Admin</h1>
+      <p>Search student accounts and see how far each learner has got, subject by subject. Click a row for the full breakdown.</p>
+    </section>
+
+    <p class="admin-status" id="adminStatus" role="status" aria-live="polite">Checking your sign-in&hellip;</p>
+
+    <!-- Gate: shown instead of the panel when signed out or not an admin -->
+    <section class="admin-card" id="gateCard" hidden aria-labelledby="gateTitle">
+      <h2 id="gateTitle">Log in first</h2>
+      <p id="gateText">You need to be signed in to view this page.</p>
+      <a class="btn btn-primary btn-small" id="gateLink" href="index.html">Go to home &amp; log in</a>
+    </section>
+
+    <!-- Admin panel: only visible to admins -->
+    <section id="adminPanel" hidden aria-labelledby="studentsTitle">
+      <h2 id="studentsTitle" class="sr-only">Students</h2>
+      <div class="admin-controls">
+        <div class="admin-search">
+          <label for="studentSearch">Search students</label>
+          <input type="search" id="studentSearch" placeholder="Username, name, or email&hellip;" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Username</th>
+              <th scope="col">Real name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Joined</th>
+              <th scope="col" class="num">Subjects started</th>
+              <th scope="col">Last active</th>
+            </tr>
+          </thead>
+          <tbody id="studentsBody"></tbody>
+        </table>
+        <p class="admin-empty" id="studentsEmpty" hidden>No students match your search.</p>
+      </div>
+
+      <div class="admin-pagination">
+        <button class="btn btn-ghost btn-small" id="prevPage" type="button">← Previous</button>
+        <span class="admin-page-info" id="pageInfo" aria-live="polite">Page 1</span>
+        <button class="btn btn-ghost btn-small" id="nextPage" type="button">Next →</button>
+      </div>
+
+      <section class="admin-detail" id="studentDetail" hidden aria-labelledby="detailTitle">
+        <div class="admin-detail-head">
+          <h2 id="detailTitle">Student</h2>
+          <button class="btn btn-ghost btn-small" id="detailClose" type="button">Close</button>
+        </div>
+        <p class="admin-detail-meta" id="detailMeta"></p>
+        <p class="admin-detail-status" id="detailStatus" role="status" aria-live="polite"></p>
+        <div id="detailBody"></div>
+      </section>
+    </section>
+
+    <noscript><p class="admin-status">JavaScript is needed to load the admin panel.</p></noscript>
+  </div>
+</main>
+
+<footer class="credit-footer">
+  <p class="footer-note">© 2026</p>
+</footer>
+
+<script type="module" src="js/admin.js?v=10"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+node_modules/
+server/node_modules/
+.env
+.env.*
+!**/.env.example
+server/.env
+.vercel/
+*.log
+*.tmp
+*.temp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+.idea/
+.vscode/
