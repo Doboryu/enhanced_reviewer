@@ -16,6 +16,8 @@ import { createProgressRoutes } from '../src/routes/progressRoutes.js';
 import { clearRefreshCookie, setRefreshCookie } from '../src/controllers/authController.js';
 import { assertJwtSecretConfigured } from '../src/middleware/authGuard.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
+import { app, parseAllowedOrigins } from '../src/index.js';
+import { getDbState, disconnectDb } from '../src/config/db.js';
 
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -155,4 +157,60 @@ test('makeAdmin: missing ADMIN_EMAIL exits 1 with clean message and no DB connec
   assert.equal(r.status, 1);
   assert.match(r.stderr, /ADMIN_EMAIL env var is missing/);
   assert.doesNotMatch(r.stderr, /MONGO_URI|MongoDB|Error:/);
+});
+
+test('parseAllowedOrigins: strips trailing slashes, splits comma list, falls back to default, blocks wildcard', () => {
+  assert.deepEqual(
+    parseAllowedOrigins('https://app.example.com/'),
+    ['https://app.example.com'],
+  );
+  assert.deepEqual(
+    parseAllowedOrigins('https://a.example.com///,  https://b.example.com/ , , http://localhost:5173 '),
+    ['https://a.example.com', 'https://b.example.com', 'http://localhost:5173'],
+  );
+  assert.deepEqual(parseAllowedOrigins(undefined), ['http://localhost:8080']);
+  assert.deepEqual(parseAllowedOrigins(''), ['http://localhost:8080']);
+  assert.deepEqual(parseAllowedOrigins('   ,  '), ['http://localhost:8080']);
+  assert.deepEqual(parseAllowedOrigins('*'), ['http://localhost:8080']);
+  assert.deepEqual(
+    parseAllowedOrigins('https://app.example.com, *'),
+    ['https://app.example.com'],
+  );
+});
+
+test('GET /api/health returns ok, db state label, and uptime; CORS handles allowed, disallowed, and no-origin', async () => {
+  assert.equal(getDbState(), 'disconnected');
+  await disconnectDb(); // safe no-op when disconnected
+
+  const server = app.listen(0);
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+
+    // No Origin header (e.g. curl / Render health check)
+    const r = await fetch(`${base}/api/health`);
+    assert.equal(r.status, 200);
+    const body = await r.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.db, 'disconnected');
+    assert.equal(typeof body.uptime, 'number');
+    assert.ok(Number.isInteger(body.uptime) && body.uptime >= 0);
+
+    // Allowed default origin
+    const allowedOrigin = parseAllowedOrigins(process.env.FRONTEND_ORIGIN)[0];
+    const rAllowed = await fetch(`${base}/api/health`, {
+      headers: { Origin: allowedOrigin },
+    });
+    assert.equal(rAllowed.status, 200);
+    assert.equal(rAllowed.headers.get('access-control-allow-origin'), allowedOrigin);
+    assert.equal(rAllowed.headers.get('access-control-allow-credentials'), 'true');
+
+    // Disallowed origin: rejected cleanly (no 500, no ACAO header)
+    const rBlocked = await fetch(`${base}/api/health`, {
+      headers: { Origin: 'https://evil.invalid' },
+    });
+    assert.equal(rBlocked.status, 200);
+    assert.equal(rBlocked.headers.get('access-control-allow-origin'), null);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

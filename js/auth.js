@@ -35,6 +35,9 @@ export const API_BASE = normalizeApiBase(typeof window !== 'undefined' ? window.
 
 let accessToken = null; // memory only
 let currentUser = null; // {id,email,username,displayName,role,colorTemplate,...}
+let authEpoch = 0; // monotonic counter incremented on logout/login/register
+let refreshPromise = null;
+let mePromise = null;
 
 /* Session flag (NOT auth): only gates whether we even attempt /api/me on load,
    so guests never trigger API calls (or console network errors) at all. */
@@ -167,93 +170,135 @@ async function fetchMeOnce() {
 
 /**
  * POST /api/auth/refresh → updates the in-memory access token.
+ * Deduplicates concurrent calls via an in-flight promise guard and ignores
+ * stale results if authEpoch changed (e.g. logout/login/register in flight).
  * Resolves to the new access token string, or null (never throws).
  */
 export async function refresh() {
-  try {
-    const res = await request('POST', '/api/auth/refresh');
-    if (!res.ok) return null;
-    const token = extractToken(res.data);
-    if (token) accessToken = token;
-    const user = normalizeUser(res.data);
-    if (user) setUser(user);
-    return token;
-  } catch (e) {
-    return null;
-  }
+  if (refreshPromise) return refreshPromise;
+  const epoch = authEpoch;
+  const promise = (async () => {
+    try {
+      const res = await request('POST', '/api/auth/refresh');
+      if (epoch !== authEpoch) return null;
+      if (!res.ok) return null;
+      const token = extractToken(res.data);
+      if (token) accessToken = token;
+      const user = normalizeUser(res.data);
+      if (user) setUser(user);
+      return token;
+    } catch (e) {
+      return null;
+    } finally {
+      if (refreshPromise === promise) refreshPromise = null;
+    }
+  })();
+  refreshPromise = promise;
+  return promise;
 }
 
 /**
  * GET /api/me (silent). 401 → one refresh attempt → retry once.
+ * Deduplicates concurrent calls while honoring opts.force cleanly.
  * Resolves to the user summary or null (never throws).
  */
 export async function getMe(opts) {
   const force = !!(opts && opts.force);
+  if (mePromise && !force) return mePromise;
   // Guests (no token, no session flag) skip the network entirely.
   if (!force && !currentUser && !accessToken && !hasSessionFlag()) return null;
-  try {
-    let user = await fetchMeOnce();
-    if (user) { setUser(user); return user; }
-    const token = await refresh();
-    if (token) {
-      user = await fetchMeOnce();
+  const epoch = authEpoch;
+  const promise = (async () => {
+    try {
+      let user = await fetchMeOnce();
+      if (epoch !== authEpoch) return null;
       if (user) { setUser(user); return user; }
+      const token = await refresh();
+      if (epoch !== authEpoch) return null;
+      if (token) {
+        user = await fetchMeOnce();
+        if (epoch !== authEpoch) return null;
+        if (user) { setUser(user); return user; }
+      }
+      if (currentUser) setUser(null);
+      return null;
+    } catch (e) {
+      return null;
+    } finally {
+      if (mePromise === promise) mePromise = null;
     }
-    if (currentUser) setUser(null);
-    return null;
-  } catch (e) {
-    return null;
-  }
+  })();
+  mePromise = promise;
+  return promise;
 }
 
 /** Shared login/register success handling: store token + user, dispatch event. */
-async function handleAuthSuccess(res, fallbackMsg) {
+async function handleAuthSuccess(res, fallbackMsg, epoch) {
   if (!res.ok) throw makeApiError(res.status, res.data, fallbackMsg);
+  if (epoch !== authEpoch) return null;
   const token = extractToken(res.data);
   if (token) accessToken = token;
   let user = normalizeUser(res.data);
   if (!user || !user.username) {
     // Payload was token-only (or lacked a username): fill from /api/me.
-    const me = await getMe().catch(() => null);
+    const me = await getMe({ force: true }).catch(() => null);
+    if (epoch !== authEpoch) return null;
     if (me) user = me;
   }
+  if (epoch !== authEpoch) return null;
   if (user) setUser(user);
   return user;
 }
 
 /** POST /api/auth/login {email,password,website,rememberMe} → user summary. Throws Error(.status,.message) on failure. */
 export async function login(email, password, website, rememberMe = true) {
+  const epoch = ++authEpoch;
+  refreshPromise = null;
+  mePromise = null;
   const res = await request('POST', '/api/auth/login', { email, password, website: resolveWebsite(website), rememberMe: rememberMe !== false });
-  return handleAuthSuccess(res, 'Could not sign in. Please check your email and password.');
+  return handleAuthSuccess(res, 'Could not sign in. Please check your email and password.', epoch);
 }
 
 /** POST /api/auth/register {email,password,displayName?,website,rememberMe} → user summary. Throws on failure. */
 export async function register(email, password, displayName, website, rememberMe = true) {
+  const epoch = ++authEpoch;
+  refreshPromise = null;
+  mePromise = null;
   const body = { email, password, website: resolveWebsite(website), rememberMe: rememberMe !== false };
   if (displayName) body.displayName = displayName;
   const res = await request('POST', '/api/auth/register', body);
-  return handleAuthSuccess(res, 'Could not create your account. Please try again.');
+  return handleAuthSuccess(res, 'Could not create your account. Please try again.', epoch);
 }
 
 /** PATCH /api/me {displayName?,username?,colorTemplate?} → updated user. Throws on failure (409 duplicate username). */
 export async function patchMe(payload) {
+  const epoch = authEpoch;
   const res = await request('PATCH', '/api/me', payload || {});
   if (!res.ok) throw makeApiError(res.status, res.data, 'Could not save your profile. Please try again.');
   let user = normalizeUser(res.data);
   if (!user) {
     user = currentUser ? { ...currentUser, ...payload } : { ...payload };
   }
-  setUser(user);
+  if (epoch === authEpoch) setUser(user);
   return user;
 }
 export const updateMe = patchMe;
 
 /** POST /api/auth/logout (best-effort), then clears memory state + dispatches. Never throws. */
 export async function logout() {
-  try { await request('POST', '/api/auth/logout'); } catch (e) { /* ignore */ }
+  const epoch = ++authEpoch;
+  refreshPromise = null;
+  mePromise = null;
+  const req = request('POST', '/api/auth/logout');
   accessToken = null;
   clearSessionFlag();
   setUser(null);
+  try { await req; } catch (e) { /* ignore */ }
+  if (epoch === authEpoch) {
+    accessToken = null;
+    clearSessionFlag();
+    if (currentUser) setUser(null);
+  }
   return null;
 }
 

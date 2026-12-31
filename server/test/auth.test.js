@@ -13,6 +13,7 @@ import {
   signAccessToken,
 } from '../src/middleware/authGuard.js';
 import { isGoogleConfigured, googleCallbackURL } from '../src/config/googleStrategy.js';
+import { createAuthController } from '../src/controllers/authController.js';
 
 const SECRET = 'test-secret';
 
@@ -324,4 +325,102 @@ test('adapts agent-2-shaped repository (ForAuth finders, updateFields, set/clear
   });
   assert.equal(String(linked.id), reg.user.id);
   assert.equal(store.get(reg.user.id).googleId, 'g-agent2');
+});
+
+test('googleCallbackURL precedence: GOOGLE_CALLBACK_URL > RENDER_EXTERNAL_URL > localhost', () => {
+  assert.equal(
+    googleCallbackURL({
+      GOOGLE_CALLBACK_URL: '  https://custom.example.com/api/auth/google/callback  ',
+      RENDER_EXTERNAL_URL: 'https://render.example.com/',
+      PORT: '4000',
+    }),
+    'https://custom.example.com/api/auth/google/callback',
+  );
+
+  assert.equal(
+    googleCallbackURL({
+      GOOGLE_CALLBACK_URL: '   ',
+      RENDER_EXTERNAL_URL: '  https://app.onrender.com///  ',
+      PORT: '4000',
+    }),
+    'https://app.onrender.com/api/auth/google/callback',
+  );
+
+  assert.equal(
+    googleCallbackURL({
+      RENDER_EXTERNAL_URL: 'https://app.onrender.com',
+    }),
+    'https://app.onrender.com/api/auth/google/callback',
+  );
+
+  assert.equal(
+    googleCallbackURL({
+      RENDER_EXTERNAL_URL: '   ',
+      PORT: '8081',
+    }),
+    'http://localhost:8081/api/auth/google/callback',
+  );
+
+  assert.equal(
+    googleCallbackURL({}),
+    'http://localhost:5000/api/auth/google/callback',
+  );
+});
+
+test('register persists trimmed displayName, normalizes blank to null, rejects >60 chars and non-string', async () => {
+  const { repo, service } = makeService();
+
+  const valid = await service.register('alice@example.com', 'Password123!', {
+    displayName: '  Alice   Smith  ',
+  });
+  assert.equal(valid.user.displayName, 'Alice   Smith');
+  assert.equal(repo.users.get(valid.user.id).displayName, 'Alice   Smith');
+
+  const exact60 = 'a'.repeat(60);
+  const atLimit = await service.register('limit@example.com', 'Password123!', {
+    displayName: `  ${exact60}  `,
+  });
+  assert.equal(atLimit.user.displayName, exact60);
+
+  const blank = await service.register('blank@example.com', 'Password123!', {
+    displayName: '   ',
+  });
+  assert.equal(blank.user.displayName, null);
+  assert.equal(repo.users.get(blank.user.id).displayName, null);
+
+  await assert.rejects(
+    service.register('toolong@example.com', 'Password123!', { displayName: 'x'.repeat(61) }),
+    (err) => err instanceof AuthError && err.status === 400 && err.code === 'INVALID_DISPLAY_NAME',
+  );
+
+  await assert.rejects(
+    service.register('nonstring@example.com', 'Password123!', { displayName: 12345 }),
+    (err) => err instanceof AuthError && err.status === 400 && err.code === 'INVALID_DISPLAY_NAME',
+  );
+
+  await assert.rejects(
+    service.register('objname@example.com', 'Password123!', { displayName: { name: 'bad' } }),
+    (err) => err instanceof AuthError && err.status === 400 && err.code === 'INVALID_DISPLAY_NAME',
+  );
+});
+
+test('authController.register forwards displayName to authService and surfaces 400 on invalid displayName', async () => {
+  const { service } = makeService();
+  const controller = createAuthController({ authService: service });
+
+  const okRes = mockRes();
+  await controller.register(
+    { body: { email: 'ctrl@example.com', password: 'Password123!', displayName: '  Ctrl User ' } },
+    okRes,
+  );
+  assert.equal(okRes.statusCode, 201);
+  assert.equal(okRes.body.user.displayName, 'Ctrl User');
+
+  const badRes = mockRes();
+  await controller.register(
+    { body: { email: 'ctrl2@example.com', password: 'Password123!', displayName: 42 } },
+    badRes,
+  );
+  assert.equal(badRes.statusCode, 400);
+  assert.equal(badRes.body.error.code, 'INVALID_DISPLAY_NAME');
 });

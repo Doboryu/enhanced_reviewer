@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin — Modules &amp; Lessons</title>
 <meta name="description" content="Admin view of student accounts and learning progress.">
+<meta name="ml-api-base" content="">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <!-- Apply the saved theme + color template before CSS paints (prevents flash between pages) -->
@@ -19,8 +20,8 @@
     }
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=10">
-<link rel="stylesheet" href="css/base.css?v=10">
+<link rel="stylesheet" href="css/tokens.css?v=11">
+<link rel="stylesheet" href="css/base.css?v=11">
 <style>
   .admin-main { position: relative; z-index: 1; padding: calc(var(--nav-h) + 40px) 32px 56px; }
   .admin-wrap { max-width: 1060px; margin: 0 auto; }
@@ -38,7 +39,7 @@
   .admin-card p { color: var(--ink-muted); font-size: 14.5px; line-height: 1.7; margin-bottom: 18px; }
   .admin-status { color: var(--ink-muted); font-size: 14px; margin: 8px 0 20px; min-height: 1.5em; }
   .admin-status.is-error { color: var(--accent-text); }
-  .admin-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .admin-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
   .admin-search { flex: 1 1 260px; }
   .admin-search label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 6px; }
   .admin-search input {
@@ -98,14 +99,17 @@
     <span class="brand-mark" aria-hidden="true"></span>
     <span>Modules / Lessons</span>
   </a>
-  <nav class="nav-links" aria-label="Primary">
+  <nav class="nav-links" id="navLinks" aria-label="Primary">
     <a href="index.html">Home</a>
     <a href="modules.html">Modules</a>
     <a href="programming.html">Programming</a>
   </nav>
   <div class="nav-actions">
-    <button class="icon-btn" id="themeToggle" aria-label="Switch to dark theme" title="Switch theme">
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12.8A8 8 0 1 1 11.2 4a6.5 6.5 0 0 0 8.8 8.8Z"/></svg>
+    </button>
+    <button class="icon-btn hamburger" id="hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
 </header>
@@ -135,6 +139,7 @@
           <label for="studentSearch">Search students</label>
           <input type="search" id="studentSearch" placeholder="Username, name, or email&hellip;" autocomplete="off">
         </div>
+        <button class="btn btn-ghost btn-small" id="adminRefresh" type="button">Refresh</button>
       </div>
 
       <div class="admin-table-wrap">
@@ -179,6 +184,6 @@
   <p class="footer-note">© 2026</p>
 </footer>
 
-<script type="module" src="js/admin.js?v=10"></script>
+<script type="module" src="js/admin.js?v=11"></script>
 </body>
 </html>

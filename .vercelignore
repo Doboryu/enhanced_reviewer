@@ -1,6 +1,9 @@
 server/
 serve.mjs
 scripts/
+package.json
+render.yaml
+AGENTS.md
 README.md
 UX_SPEC*.md
 BACKEND_SPEC.md

@@ -11,10 +11,12 @@
 <script>
   try {
     if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    var colorTemplate = localStorage.getItem('ml-color-template');
+    if (['classic', 'ocean', 'sunset', 'mono', 'forest', 'berry', 'sky', 'sepia'].indexOf(colorTemplate) !== -1) document.documentElement.setAttribute('data-color', colorTemplate);
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="/css/tokens.css?v=10">
-<link rel="stylesheet" href="/css/base.css?v=10">
+<link rel="stylesheet" href="/css/tokens.css?v=11">
+<link rel="stylesheet" href="/css/base.css?v=11">
 <style>
   /* 404 page — self-contained layout; uses shared tokens + base primitives only */
   body {

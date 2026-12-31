@@ -4,6 +4,7 @@
    (never innerHTML with user data).
    ============================================================ */
 import { initTheme } from './theme.js';
+import { initMobileNav } from './utils.js';
 import { API_BASE, getMe } from './auth.js';
 import * as authModule from './auth.js';
 
@@ -17,6 +18,7 @@ const els = {
   gateLink: document.getElementById('gateLink'),
   panel: document.getElementById('adminPanel'),
   search: document.getElementById('studentSearch'),
+  refresh: document.getElementById('adminRefresh'),
   tbody: document.getElementById('studentsBody'),
   empty: document.getElementById('studentsEmpty'),
   prev: document.getElementById('prevPage'),
@@ -31,6 +33,9 @@ const els = {
 };
 
 initTheme(document.getElementById('themeToggle'));
+const navLinks = document.getElementById('navLinks');
+const hamburger = document.getElementById('hamburger');
+if (navLinks && hamburger) initMobileNav(navLinks, hamburger);
 
 let state = {
   page: 1,
@@ -38,6 +43,7 @@ let state = {
   search: '',
   loading: false,
   selectedId: null,
+  listSeq: 0,
   detailSeq: 0,
 };
 
@@ -50,6 +56,7 @@ function setStatus(text, isError) {
 }
 
 function showGate(title, text, linkText) {
+  state.listSeq += 1;
   if (els.panel) els.panel.hidden = true;
   if (els.gateCard) els.gateCard.hidden = false;
   if (els.gateTitle) els.gateTitle.textContent = title;
@@ -117,6 +124,16 @@ function accessToken() {
   return null;
 }
 
+function extractServerError(data) {
+  if (!data || typeof data !== 'object') return null;
+  if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+  if (isPlainObject(data.error) && typeof data.error.message === 'string' && data.error.message.trim()) {
+    return data.error.message.trim();
+  }
+  if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+  return null;
+}
+
 async function apiFetch(path) {
   const headers = { Accept: 'application/json' };
   const token = accessToken();
@@ -130,8 +147,8 @@ async function apiFetch(path) {
   let data = null;
   try { data = await res.json(); } catch (e) { data = null; }
   if (!res.ok) {
-    const serverMsg = data && (data.error || data.message);
-    throw httpError(res.status, typeof serverMsg === 'string' && serverMsg ? serverMsg : `Request failed (${res.status})`);
+    const serverMsg = extractServerError(data);
+    throw httpError(res.status, serverMsg || `Request failed (${res.status})`);
   }
   return data;
 }
@@ -236,9 +253,11 @@ function renderPagination() {
   }
   if (els.prev) els.prev.disabled = state.loading || state.page <= 1;
   if (els.next) els.next.disabled = state.loading || state.page >= state.totalPages;
+  if (els.refresh) els.refresh.disabled = state.loading;
 }
 
 async function loadStudents() {
+  const seq = ++state.listSeq;
   state.loading = true;
   renderPagination();
   setStatus('Loading students…', false);
@@ -249,6 +268,7 @@ async function loadStudents() {
   });
   try {
     const payload = await apiFetch(`/api/admin/students?${params.toString()}`);
+    if (seq !== state.listSeq) return;
     const { rows, page, totalPages } = parseListResponse(payload);
     state.page = page;
     state.totalPages = totalPages;
@@ -258,6 +278,7 @@ async function loadStudents() {
     setStatus(rows.length ? '' : 'No students found.', false);
     if (els.search) els.search.disabled = false;
   } catch (err) {
+    if (seq !== state.listSeq) return;
     state.loading = false;
     renderPagination();
     if (err && err.status === 401) {
@@ -545,10 +566,15 @@ if (els.next) {
     }
   });
 }
+if (els.refresh) {
+  els.refresh.addEventListener('click', () => {
+    if (!state.loading) loadStudents();
+  });
+}
 if (els.detailClose) els.detailClose.addEventListener('click', closeDetail);
 
 let authTimer = null;
-document.addEventListener('ml-auth-changed', () => {
+window.addEventListener('ml-auth-changed', () => {
   if (authTimer) clearTimeout(authTimer);
   authTimer = setTimeout(() => {
     if (typeof authModule.getCurrentUser === 'function') {

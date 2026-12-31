@@ -42,4 +42,28 @@ export async function connectDb(uri = process.env.MONGO_URI) {
   return mongoose.connection;
 }
 
+const DB_STATE_LABELS = {
+  0: 'disconnected',
+  1: 'connected',
+  2: 'connecting',
+  3: 'disconnecting',
+};
+
+/**
+ * Map Mongoose connection.readyState to a human-readable state label.
+ */
+export function getDbState() {
+  return DB_STATE_LABELS[mongoose.connection.readyState] ?? 'unknown';
+}
+
+/**
+ * Disconnect cleanly from MongoDB if not already disconnected.
+ */
+export async function disconnectDb() {
+  if (mongoose.connection.readyState === 0) {
+    return;
+  }
+  await mongoose.disconnect();
+}
+
 export default connectDb;

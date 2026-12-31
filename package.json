@@ -1,13 +1,14 @@
 {
-  "name": "default-project",
+  "name": "modules-and-lessons",
   "version": "1.0.0",
   "description": "Swiss-style static learning site: plain HTML + CSS + vanilla JavaScript (ES modules). No build step, no framework, no dependencies.",
-  "main": "index.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node serve.mjs",
+    "build:index": "node scripts/build-subject-index.mjs",
+    "test": "npm --prefix server test"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "license": "ISC"
 }

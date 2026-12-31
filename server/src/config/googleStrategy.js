@@ -6,7 +6,13 @@ export function isGoogleConfigured(env = process.env) {
 
 export function googleCallbackURL(env = process.env) {
   // Passport needs an ABSOLUTE redirect URI matching the Google console registration.
-  return env.GOOGLE_CALLBACK_URL || `http://localhost:${env.PORT || 5000}/api/auth/google/callback`;
+  const explicit = typeof env.GOOGLE_CALLBACK_URL === 'string' ? env.GOOGLE_CALLBACK_URL.trim() : '';
+  if (explicit) return explicit;
+  const renderUrl = typeof env.RENDER_EXTERNAL_URL === 'string'
+    ? env.RENDER_EXTERNAL_URL.trim().replace(/\/+$/, '')
+    : '';
+  if (renderUrl) return `${renderUrl}/api/auth/google/callback`;
+  return `http://localhost:${env.PORT || 5000}/api/auth/google/callback`;
 }
 
 /**

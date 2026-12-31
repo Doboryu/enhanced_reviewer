@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Programming Playground — Run Dart, Python, Java &amp; C++</title>
 <meta name="description" content="Write and run Dart, Python, Java, and C++ code in your browser with the Programming playground.">
+<meta name="ml-api-base" content="">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://ce.judge0.com" crossorigin>
 <link rel="dns-prefetch" href="https://ce.judge0.com">
@@ -16,9 +17,9 @@
     if (['classic', 'ocean', 'sunset', 'mono', 'forest', 'berry', 'sky', 'sepia'].indexOf(colorTemplate) !== -1) document.documentElement.setAttribute('data-color', colorTemplate);
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=10">
-<link rel="stylesheet" href="css/base.css?v=10">
-<link rel="stylesheet" href="css/programming.css?v=10">
+<link rel="stylesheet" href="css/tokens.css?v=11">
+<link rel="stylesheet" href="css/base.css?v=11">
+<link rel="stylesheet" href="css/programming.css?v=11">
 </head>
 <body><a class="skip-link" href="#mainContent">Skip to content</a>
 
@@ -101,6 +102,8 @@
           <span class="editor-badge" id="editorLang">Dart</span>
           <span class="editor-file" id="editorFile">main.dart</span>
           <span class="editor-mode" aria-hidden="true">Source</span>
+          <button type="button" class="btn btn-ghost btn-small editor-copy-btn" id="copyCodeBtn">Copy code</button>
+          <span id="copyCodeLive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <label class="sr-only" for="codeInput">Source code</label>
         <textarea id="codeInput" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="Your code appears here."></textarea>
@@ -326,6 +329,6 @@
   </div>
 </div>
 
-<script type="module" src="js/programming.js?v=10"></script>
+<script type="module" src="js/programming.js?v=11"></script>
 </body>
 </html>

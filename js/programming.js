@@ -17,6 +17,9 @@ const JUDGE0_URL = 'https://ce.judge0.com/submissions?wait=true&fields=status,st
 const RUN_LABEL = '▶ Run code';
 const RUNNING_LABEL = 'Running…';
 const WAIT_LABEL = 'Waiting for input…';
+const COPY_LABEL = 'Copy code';
+const COPIED_LABEL = 'Copied!';
+const COPY_RESET_MS = 1800;
 const REQUEST_TIMEOUT_MS = 60000;
 const SAMPLE_STDIN = '4 8 15 16 23 42';
 const PROMPT_IDLE_PLACEHOLDER = 'Type input while it runs';
@@ -242,6 +245,8 @@ int main() {
 
 /* ---------- DOM references ---------- */
 const codeInput = document.getElementById('codeInput');
+const copyCodeBtn = document.getElementById('copyCodeBtn');
+const copyCodeLive = document.getElementById('copyCodeLive');
 const runBtn = document.getElementById('runBtn');
 const clearBtn = document.getElementById('clearOutput');
 const output = document.getElementById('output');
@@ -266,6 +271,7 @@ const tabs = Array.from(document.querySelectorAll('.lang-tab'));
 let inputWait = null;
 let lastInputRun = null;
 let suggestedInput = '';
+let copyResetTimer = null;
 
 /* ---------- Persistence ---------- */
 function loadState() {
@@ -1134,16 +1140,22 @@ function httpErrorMessage(status) {
       message: 'The public code runner is not accepting requests right now. Wait a moment and try again.',
     };
   }
-  if (status === 408 || status === 504) {
+  if (status === 502 || status === 503 || status === 504) {
     return {
-      title: 'Runner timed out (HTTP ' + status + ')',
+      title: 'Code runner unavailable (HTTP ' + status + ')',
+      message: 'The free public Judge0 CE code runner is currently down or overloaded (HTTP ' + status + '). Your code is safely saved in this browser — try again shortly, or click Copy code to run it locally in your IDE.',
+    };
+  }
+  if (status === 408) {
+    return {
+      title: 'Runner timed out (HTTP 408)',
       message: 'The code runner took too long to answer. Wait a moment and press Run again.',
     };
   }
   if (status >= 500) {
     return {
       title: 'Runner unavailable (HTTP ' + status + ')',
-      message: 'The public code runner had a server problem, so your code was not run. Try again in a moment.',
+      message: 'The free public Judge0 CE code runner had a server problem (HTTP ' + status + '). Your code is safely saved in this browser — try again shortly, or click Copy code to run it locally in your IDE.',
     };
   }
   return {
@@ -1519,6 +1531,75 @@ function clearOutput() {
   resetRunDisplay();
 }
 
+function copyTextFallback(text) {
+  const prevFocus = document.activeElement;
+  const helper = document.createElement('textarea');
+  helper.value = text;
+  helper.setAttribute('readonly', '');
+  helper.setAttribute('aria-hidden', 'true');
+  helper.style.position = 'fixed';
+  helper.style.left = '-9999px';
+  helper.style.top = '0';
+  document.body.appendChild(helper);
+  let ok = false;
+  try {
+    helper.select();
+    helper.setSelectionRange(0, helper.value.length);
+    ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+  } catch (err) {
+    ok = false;
+  } finally {
+    helper.remove();
+    if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+      try { prevFocus.focus({ preventScroll: true }); } catch (err) {
+        try { prevFocus.focus(); } catch (e) { /* focus is best-effort */ }
+      }
+    }
+  }
+  return ok;
+}
+
+function announceCopy(message) {
+  const live = copyCodeLive || consoleLive;
+  if (!live) return;
+  live.textContent = '';
+  live.textContent = message;
+}
+
+async function copyCode() {
+  if (!codeInput || !copyCodeBtn) return;
+  const text = codeInput.value;
+  let copied = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (err) {
+      copied = copyTextFallback(text);
+    }
+  } else {
+    copied = copyTextFallback(text);
+  }
+
+  if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+  if (copied) {
+    copyCodeBtn.textContent = COPIED_LABEL;
+    copyCodeBtn.dataset.copied = 'true';
+    announceCopy('Code copied to clipboard.');
+  } else {
+    copyCodeBtn.textContent = 'Copy failed';
+    delete copyCodeBtn.dataset.copied;
+    announceCopy('Could not copy code automatically. Select the code and press Ctrl+C.');
+  }
+  copyResetTimer = setTimeout(() => {
+    copyResetTimer = null;
+    if (copyCodeBtn) {
+      copyCodeBtn.textContent = COPY_LABEL;
+      delete copyCodeBtn.dataset.copied;
+    }
+  }, COPY_RESET_MS);
+}
+
 /* ---------- Event wiring + initial render ---------- */
 function initPlayground() {
   if (!codeInput || !runBtn || !output || !tabs.length) return;
@@ -1597,6 +1678,7 @@ function initPlayground() {
 
   runBtn.addEventListener('click', runCode);
   if (clearBtn) clearBtn.addEventListener('click', clearOutput);
+  if (copyCodeBtn) copyCodeBtn.addEventListener('click', copyCode);
 
   codeInput.value = state.code[state.lang];
   updateLanguageUI();

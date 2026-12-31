@@ -81,11 +81,11 @@ function sendAuth(res, status, result) {
 export function createAuthController({ authService: svc = authService } = {}) {
   async function register(req, res, next) {
     try {
-      const { email, password, rememberMe } = req.body ?? {};
+      const { email, password, rememberMe, displayName } = req.body ?? {};
       if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
         return res.status(400).json(errorBody('BAD_REQUEST', 'Email and password are required'));
       }
-      const result = await svc.register(email, password, { remember: rememberMe !== false });
+      const result = await svc.register(email, password, { remember: rememberMe !== false, displayName });
       return sendAuth(res, 201, result);
     } catch (err) {
       return handleError(err, res, next);

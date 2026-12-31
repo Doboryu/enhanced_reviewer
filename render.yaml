@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: modules-lessons-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Optional: auto-derived from RENDER_EXTERNAL_URL on Render; set only for custom API domains.
+      - key: GOOGLE_CALLBACK_URL
+        sync: false

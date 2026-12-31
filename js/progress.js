@@ -22,6 +22,7 @@ let flushPromise = null;
 let authModulePromise = null;
 let authApiBase = null;
 let authTokenFn = null;
+let authRefreshFn = null;
 const dirtyTerms = new Map(); // "subjectId\0termKey" -> { subjectId, termKey }
 
 function dirtyKey(subjectId, termKey) {
@@ -36,17 +37,36 @@ function syncWarn(message, err) {
   } catch (e) { /* ignore */ }
 }
 
-/** API base: auth.js export/global if present, else localhost dev default. */
+function normalizeApiBase(value) {
+  return typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
+}
+
+function metaApiBase() {
+  try {
+    if (typeof document !== 'undefined' && document && typeof document.querySelector === 'function') {
+      const meta = document.querySelector('meta[name="ml-api-base"]');
+      if (meta) {
+        return normalizeApiBase(typeof meta.getAttribute === 'function' ? meta.getAttribute('content') : meta.content);
+      }
+    }
+  } catch (e) { /* fall through */ }
+  return '';
+}
+
+/** API base: auth.js export/global, window.ML_API_BASE, <meta name="ml-api-base">, else localhost dev default. */
 function getApiBase() {
   if (authApiBase) return authApiBase;
   try {
     const w = typeof window !== 'undefined' ? window : null;
     if (w) {
-      if (typeof w.ML_API_BASE === 'string' && w.ML_API_BASE) return w.ML_API_BASE.replace(/\/+$/, '');
-      if (typeof w.__ML_API_BASE__ === 'string' && w.__ML_API_BASE__) return w.__ML_API_BASE__.replace(/\/+$/, '');
-      if (w.mlAuth && typeof w.mlAuth.API_BASE === 'string' && w.mlAuth.API_BASE) {
-        return w.mlAuth.API_BASE.replace(/\/+$/, '');
-      }
+      const fromGlobal = normalizeApiBase(w.ML_API_BASE) || normalizeApiBase(w.__ML_API_BASE__);
+      if (fromGlobal) return fromGlobal;
+    }
+    const fromMeta = metaApiBase();
+    if (fromMeta) return fromMeta;
+    if (w) {
+      const fromAuth = w.mlAuth && normalizeApiBase(w.mlAuth.API_BASE);
+      if (fromAuth) return fromAuth;
       const host = w.location && w.location.hostname;
       if (host === 'localhost' || host === '127.0.0.1' || host === '[::1]') {
         return 'http://localhost:5000';
@@ -75,22 +95,41 @@ function getAccessToken() {
   return null;
 }
 
-/** Lazily load auth.js for API_BASE/token accessor; never rejects. */
+/** Lazily load auth.js for API_BASE/token/refresh accessors; never rejects. */
 function ensureAuthModule() {
   if (authModulePromise) return authModulePromise;
   authModulePromise = (async () => {
     try {
       const mod = await import('./auth.js');
-      if (mod && typeof mod.API_BASE === 'string' && mod.API_BASE) {
-        authApiBase = mod.API_BASE.replace(/\/+$/, '');
+      if (mod && typeof mod.API_BASE === 'string') {
+        const base = normalizeApiBase(mod.API_BASE);
+        if (base) authApiBase = base;
       }
       const fn = mod && (mod.getAccessToken || mod.getToken || mod.getAuthToken);
       if (typeof fn === 'function') authTokenFn = fn;
+      if (mod && typeof mod.refresh === 'function') authRefreshFn = mod.refresh;
     } catch (e) {
       // auth.js not landed / blocked: window globals + default base apply.
     }
   })();
   return authModulePromise;
+}
+
+/** Attempt one access-token refresh via auth.js; resolves to new token string or null (never throws). */
+async function refreshAccessToken() {
+  try {
+    await ensureAuthModule();
+    let fn = typeof authRefreshFn === 'function' ? authRefreshFn : null;
+    if (!fn) {
+      const w = typeof window !== 'undefined' ? window : null;
+      if (w && w.mlAuth && typeof w.mlAuth.refresh === 'function') fn = w.mlAuth.refresh;
+    }
+    if (typeof fn !== 'function') return null;
+    const token = await fn();
+    return typeof token === 'string' && token ? token : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 /* Guests never touch the network: sync only runs with a session flag
@@ -108,13 +147,23 @@ function hasSyncSession() {
 
 async function syncFetch(path, options) {
   await ensureAuthModule();
-  const headers = Object.assign({}, (options && options.headers) || {});
-  const token = getAccessToken();
-  if (token) headers.Authorization = 'Bearer ' + token;
-  return fetch(getApiBase() + path, Object.assign({}, options, {
-    credentials: 'include',
-    headers
-  }));
+  const buildInit = (token) => {
+    const headers = Object.assign({}, (options && options.headers) || {});
+    if (token) headers.Authorization = 'Bearer ' + token;
+    return Object.assign({}, options, {
+      credentials: 'include',
+      headers
+    });
+  };
+  const url = getApiBase() + path;
+  const res = await fetch(url, buildInit(getAccessToken()));
+  if (res && res.status === 401 && loggedInFlag !== false && hasSyncSession()) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      return fetch(url, buildInit(newToken));
+    }
+  }
+  return res;
 }
 
 function markDirty(subjectId, termKey) {
@@ -154,12 +203,13 @@ async function putTerm(subjectId, termKey, entry) {
 /** PUT every queued term once; failures stay queued for online/next write. */
 async function flushDirtyTerms() {
   if (flushPromise) return flushPromise;
-  flushPromise = (async () => {
+  if (!dirtyTerms.size) return;
+  if (loggedInFlag === false) return; // guest: no-op, keep queue
+  if (!hasSyncSession()) return; // no session yet: keep queue, no network
+  if (typeof fetch !== 'function') return;
+  let done = false;
+  const promise = (async () => {
     try {
-      if (!dirtyTerms.size) return;
-      if (loggedInFlag === false) return; // guest: no-op, keep queue
-      if (!hasSyncSession()) return; // no session yet: keep queue, no network
-      if (typeof fetch !== 'function') return;
       const pending = Array.from(dirtyTerms.values());
       for (const item of pending) {
         const store = readStore();
@@ -186,10 +236,12 @@ async function flushDirtyTerms() {
     } catch (e) {
       syncWarn('flush failed', e);
     } finally {
-      flushPromise = null;
+      done = true;
+      if (flushPromise === promise) flushPromise = null;
     }
   })();
-  return flushPromise;
+  if (!done) flushPromise = promise;
+  return promise;
 }
 
 /** Flush queued writes now (exported for integrations/tests). Never rejects. */

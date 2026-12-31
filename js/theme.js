@@ -157,6 +157,19 @@ function initGlassDialogs() {
           applyColorTemplate(profileSavedTemplate, { persist: false });
         }
       } catch (e) { /* ignore */ }
+      // Reset password visibility toggle back to hidden whenever the login modal closes.
+      try {
+        if (backdrop.id === 'loginModal') {
+          const pw = backdrop.querySelector('#authPassword');
+          if (pw) pw.type = 'password';
+          const toggle = backdrop.querySelector('#pwToggle');
+          if (toggle) {
+            toggle.classList.remove('is-visible');
+            toggle.setAttribute('aria-pressed', 'false');
+            toggle.setAttribute('aria-label', 'Show password');
+          }
+        }
+      } catch (e) { /* ignore */ }
       try { backdrop.hidden = true; } catch (e) { /* ignore */ }
       if (isCurrent) {
         openState = null;
@@ -346,6 +359,43 @@ function initAuthUI() {
       try { el.style.display = visible ? '' : 'none'; } catch (e) { /* ignore */ }
     }
 
+    const COLD_START_MS = 3000;
+    const COLD_START_HINT = 'Waking up the server — this can take a moment on the first request…';
+
+    function ensureStatusEl(id, anchorEl) {
+      try {
+        let el = byId(id);
+        if (el) return el;
+        if (!anchorEl || !anchorEl.parentNode || typeof document.createElement !== 'function') return null;
+        el = document.createElement('p');
+        el.id = id;
+        el.className = 'auth-status auth-status-note';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.hidden = true;
+        el.style.display = 'none';
+        anchorEl.parentNode.insertBefore(el, anchorEl.nextSibling);
+        return el;
+      } catch (e) { return null; }
+    }
+
+    function startColdStartHint(statusId, anchorEl) {
+      const statusEl = ensureStatusEl(statusId, anchorEl);
+      setErrorText(statusEl, '');
+      let timer = null;
+      try {
+        if (typeof setTimeout === 'function') {
+          timer = setTimeout(() => {
+            setErrorText(statusEl, COLD_START_HINT);
+          }, COLD_START_MS);
+        }
+      } catch (e) { /* ignore */ }
+      return () => {
+        try { if (timer !== null && typeof clearTimeout === 'function') clearTimeout(timer); } catch (e) { /* ignore */ }
+        setErrorText(statusEl, '');
+      };
+    }
+
     function renderNav(user) {
       knownUser = user || null;
       const loginBtn = byId('loginBtn');
@@ -482,6 +532,7 @@ function initAuthUI() {
       function authReducedMotion() {
         try { return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
       }
+      let authBusy = false;
       let modeSwitchTimer = 0;
       function applyAuthMode() {
         const isRegister = mode === 'register';
@@ -545,7 +596,14 @@ function initAuthUI() {
       function setMode(next, instant) {
         const target = next === 'register' ? 'register' : 'login';
         if (target === mode && !instant) return;
+        if (authBusy && !instant) return;
+        const switched = target !== mode;
         mode = target;
+        if (switched) {
+          try { if (passwordInput) passwordInput.value = ''; } catch (e) { /* ignore */ }
+          try { if (confirmInput) confirmInput.value = ''; } catch (e) { /* ignore */ }
+          try { updatePwChecklist(); } catch (e) { /* ignore */ }
+        }
         const swap = () => {
           if (panelEl) {
             panelEl.classList.remove('is-switching');
@@ -641,7 +699,19 @@ function initAuthUI() {
         });
       }
 
+      function resetPasswordVisibility() {
+        try {
+          if (passwordInput) passwordInput.type = 'password';
+          if (pwToggleBtn) {
+            pwToggleBtn.classList.remove('is-visible');
+            pwToggleBtn.setAttribute('aria-pressed', 'false');
+            pwToggleBtn.setAttribute('aria-label', 'Show password');
+          }
+        } catch (e) { /* ignore */ }
+      }
+
       function closeLoginModal() {
+        resetPasswordVisibility();
         try {
           if (!loginModal) return;
           if (glassController && typeof glassController.close === 'function') { glassController.close(loginModal); return; }
@@ -651,7 +721,6 @@ function initAuthUI() {
         } catch (e) { /* ignore */ }
       }
 
-      let authBusy = false;
       async function handleAuthSubmit(event) {
         if (authBusy) return;
         authBusy = true;
@@ -680,7 +749,15 @@ function initAuthUI() {
           }
         }
         const rememberMe = mode === 'register' ? true : (rememberEl ? !!rememberEl.checked : true);
-        try { if (submitBtn) submitBtn.disabled = true; } catch (e) { /* ignore */ }
+        const origSubmitText = submitBtn && typeof submitBtn.textContent === 'string' ? submitBtn.textContent : null;
+        try {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.setAttribute('aria-busy', 'true');
+            setText(submitBtn, mode === 'register' ? 'Creating account…' : 'Signing in…');
+          }
+        } catch (e) { /* ignore */ }
+        const clearColdStart = startColdStartHint('authStatus', submitBtn);
         try {
           if (mode === 'register') {
             const nameVal = nameInput && typeof nameInput.value === 'string' ? nameInput.value.trim() : '';
@@ -692,12 +769,21 @@ function initAuthUI() {
           const fresh = (() => { try { return getCurrentUser(); } catch (e) { return null; } })();
           if (fresh) { try { applyAuthUser(fresh); } catch (e) { /* ignore */ } }
           try { if (pwEl) pwEl.value = ''; } catch (e) { /* ignore */ }
+          try { if (confirmInput) confirmInput.value = ''; } catch (e) { /* ignore */ }
+          try { updatePwChecklist(); } catch (e) { /* ignore */ }
           closeLoginModal();
         } catch (err) {
           setErrorText(errorEl, (err && err.message) || 'Could not sign in. Please try again.');
         } finally {
+          clearColdStart();
           authBusy = false;
-          try { if (submitBtn) submitBtn.disabled = false; } catch (e) { /* ignore */ }
+          try {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.removeAttribute('aria-busy');
+              if (origSubmitText !== null) setText(submitBtn, origSubmitText);
+            }
+          } catch (e) { /* ignore */ }
         }
       }
 
@@ -786,6 +872,7 @@ function initAuthUI() {
         });
       } catch (e) { /* ignore */ }
 
+      const saveBtn = byId('profileSave');
       let profileBusy = false;
       async function handleProfileSave(event) {
         if (profileBusy) return;
@@ -796,6 +883,18 @@ function initAuthUI() {
         const displayName = nameEl && typeof nameEl.value === 'string' ? nameEl.value.trim() : '';
         const username = usernameEl && typeof usernameEl.value === 'string' ? usernameEl.value.trim() : '';
         setErrorText(profileError, '');
+        const origSaveText = saveBtn && typeof saveBtn.textContent === 'string' ? saveBtn.textContent : null;
+        try {
+          if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.setAttribute('aria-busy', 'true');
+            setText(saveBtn, 'Saving…');
+          }
+        } catch (e) { /* ignore */ }
+        const statusAnchor = (() => {
+          try { return (saveBtn && typeof saveBtn.closest === 'function' && saveBtn.closest('.profile-actions, .glass-actions')) || saveBtn; } catch (e) { return saveBtn; }
+        })();
+        const clearColdStart = startColdStartHint('profileStatus', statusAnchor);
         try {
           const user = await patchMe({ displayName, username, colorTemplate: pendingTemplate });
           if (user) applyAuthUser(user);
@@ -804,11 +903,18 @@ function initAuthUI() {
         } catch (err) {
           setErrorText(profileError, (err && err.message) || 'Could not save your profile. Please try again.');
         } finally {
+          clearColdStart();
           profileBusy = false;
+          try {
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.removeAttribute('aria-busy');
+              if (origSaveText !== null) setText(saveBtn, origSaveText);
+            }
+          } catch (e) { /* ignore */ }
         }
       }
 
-      const saveBtn = byId('profileSave');
       const profileForm = (() => { try { return (saveBtn && saveBtn.closest && saveBtn.closest('form')) || (profileModal && profileModal.querySelector('form')) || null; } catch (e) { return null; } })();
       if (profileForm && typeof profileForm.addEventListener === 'function') profileForm.addEventListener('submit', handleProfileSave);
       if (saveBtn && typeof saveBtn.addEventListener === 'function') saveBtn.addEventListener('click', handleProfileSave);

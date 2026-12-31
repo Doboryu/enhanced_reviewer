@@ -235,6 +235,17 @@ function validateCredentials(email, password) {
       err.details = rules;
       throw err;
     }
+    let displayName = null;
+    if (opts?.displayName !== undefined && opts?.displayName !== null) {
+      if (typeof opts.displayName !== 'string') {
+        throw new AuthError('Display name must be a string', 400, 'INVALID_DISPLAY_NAME');
+      }
+      const trimmed = opts.displayName.trim();
+      if (trimmed.length > 60) {
+        throw new AuthError('Display name must be at most 60 characters', 400, 'INVALID_DISPLAY_NAME');
+      }
+      displayName = trimmed || null;
+    }
     if (await repo.findByEmail(normalized)) {
       throw new AuthError('An account with this email already exists', 409, 'EMAIL_TAKEN');
     }
@@ -243,7 +254,7 @@ function validateCredentials(email, password) {
       email: normalized,
       passwordHash,
       username: await uniqueUsernameForEmail(normalized),
-      displayName: null,
+      displayName,
       role: 'student',
       colorTemplate: 'classic',
       refreshTokenHash: null,

@@ -7,7 +7,7 @@ import cors from 'cors';
 import express from 'express';
 import passport from 'passport';
 
-import { connectDb } from './config/db.js';
+import { connectDb, disconnectDb, getDbState } from './config/db.js';
 import { assertJwtSecretConfigured } from './middleware/authGuard.js';
 import errorHandler from './middleware/errorHandler.js';
 import {
@@ -17,7 +17,24 @@ import {
 } from './middleware/rateLimits.js';
 import { rejectInjection } from './middleware/securityGuard.js';
 
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:8080';
+const DEFAULT_FRONTEND_ORIGIN = 'http://localhost:8080';
+
+/**
+ * Parse a comma-separated list of allowed frontend origins.
+ * Trims whitespace, strips trailing slashes, drops empty entries and `*`
+ * (wildcards are never allowed with credentials), and falls back to the
+ * default local origin when empty.
+ */
+export function parseAllowedOrigins(raw) {
+  const source = typeof raw === 'string' && raw.trim() ? raw : DEFAULT_FRONTEND_ORIGIN;
+  const origins = source
+    .split(',')
+    .map((entry) => entry.trim().replace(/\/+$/, ''))
+    .filter((entry) => entry.length > 0 && entry !== '*');
+  return origins.length > 0 ? origins : [DEFAULT_FRONTEND_ORIGIN];
+}
+
+const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.FRONTEND_ORIGIN);
 const PORT = process.env.PORT || 5000;
 
 // Fail loud at boot: production without JWT_SECRET aborts here (dotenv has
@@ -42,7 +59,13 @@ app.use((req, res, next) => {
 
 app.use(
   cors({
-    origin: FRONTEND_ORIGIN,
+    origin(origin, cb) {
+      // Allow requests without an Origin header (e.g., curl or Render health checks).
+      if (!origin) return cb(null, true);
+      if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+      // Reject disallowed origins cleanly without throwing noisy 500 errors.
+      return cb(null, false);
+    },
     credentials: true,
   })
 );
@@ -59,8 +82,16 @@ app.use('/api/auth/register', credentialLimiter);
 // Injection guard on write surfaces, before routers.
 app.use(['/api/auth', '/api/progress', '/api/me', '/api/admin'], rejectInjection);
 
+function dbStateLabel() {
+  return getDbState();
+}
+
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({
+    ok: true,
+    db: dbStateLabel(),
+    uptime: Math.round(process.uptime()),
+  });
 });
 
 // Routers are implemented concurrently by other agents. Mount each router
@@ -147,9 +178,39 @@ const isMain =
 if (isMain) {
   try {
     await connectDb();
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
     });
+
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`Received ${signal}, shutting down gracefully...`);
+
+      const forceTimer = setTimeout(() => {
+        console.error('Forced shutdown after 10s timeout');
+        process.exit(1);
+      }, 10000);
+      forceTimer.unref();
+
+      server.close(async (closeErr) => {
+        if (closeErr) {
+          console.error(`Error closing HTTP server: ${closeErr.message}`);
+        }
+        try {
+          await disconnectDb();
+        } catch (dbErr) {
+          console.error(`Error disconnecting MongoDB: ${dbErr.message}`);
+          process.exit(1);
+        }
+        clearTimeout(forceTimer);
+        process.exit(closeErr ? 1 : 0);
+      });
+    };
+
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
   } catch (err) {
     console.error(`Failed to start server: ${err.message}`);
     process.exit(1);

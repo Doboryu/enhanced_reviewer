@@ -171,6 +171,7 @@
 }
 .lang-tab:hover { color: var(--ink); background: var(--paper-soft); }
 .lang-tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+.lang-tab:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 
 /* ---------- Examples row ---------- */
 .example-row {
@@ -182,6 +183,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  max-width: 100%;
   min-height: 44px;
   padding: 9px 11px;
   font-size: 11px;
@@ -189,6 +191,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: left;
+  overflow-wrap: break-word;
   color: var(--ink);
   background: transparent;
   border: 1px solid var(--line-strong);
@@ -199,6 +202,7 @@
   color: var(--paper);
   border-color: var(--ink);
 }
+.example-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .example-num {
   font-size: 9px;
   font-weight: 700;
@@ -224,6 +228,8 @@
 .code-editor {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   background: var(--paper-soft);
   border: 1px solid var(--line-strong);
   transition: border-color .2s, box-shadow .2s;
@@ -236,8 +242,10 @@
 .editor-bar {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 10px;
-  padding: 10px 14px;
+  min-width: 0;
+  padding: 9px 14px;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
@@ -252,6 +260,7 @@
   background: var(--ink);
 }
 .editor-file {
+  flex: 1 1 auto;
   min-width: 0;
   font-family: var(--mono);
   font-size: 12px;
@@ -262,13 +271,44 @@
   white-space: nowrap;
 }
 .editor-mode {
-  margin-left: auto;
   flex-shrink: 0;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-faint);
+}
+.editor-copy-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  transition: background .2s, color .2s, border-color .2s, transform .15s var(--ease);
+}
+.editor-copy-btn:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.editor-copy-btn:active:not(:disabled) { transform: translateY(1px); }
+.editor-copy-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.editor-copy-btn.copied,
+.editor-copy-btn[data-copied="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .code-input {
@@ -390,9 +430,9 @@
 }
 .run-status[data-state="running"] { color: var(--ink); }
 .run-status[data-state="running"] .status-dot {
-  background: var(--ink);
-  border-color: var(--ink);
-  animation: pg-pulse .8s ease-in-out infinite alternate;
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: pg-dot-pulse 1s var(--ease) infinite alternate;
 }
 .run-status[data-state="finished"] { color: var(--ink); }
 .run-status[data-state="finished"] .status-dot {
@@ -405,18 +445,25 @@
   border-color: var(--accent);
 }
 @keyframes pg-pulse { from { opacity: .25; } to { opacity: 1; } }
+@keyframes pg-dot-pulse {
+  from { opacity: .4; box-shadow: 0 0 0 0 transparent; }
+  to { opacity: 1; box-shadow: 0 0 0 4px var(--accent-soft); }
+}
 
 /* ---------- Console ---------- */
 .console-wrap {
   --term-fs: 13px;
   --term-lh: 1.6;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 2px;
 }
 .console-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   padding: 10px 16px;
   background: var(--paper-soft);
   border: 1px solid var(--line-strong);
@@ -435,6 +482,8 @@
   font-variant-numeric: tabular-nums;
 }
 .console-shell {
+  min-width: 0;
+  max-width: 100%;
   background: var(--paper);
   border: 1px solid var(--line-strong);
 }
@@ -648,14 +697,25 @@
 /* Friendly error guidance shown right after a non-Accepted verdict, before Output */
 .console-hint {
   margin-bottom: 16px;
-  padding: 10px 12px;
+  padding: 11px 14px;
   font-family: var(--font);
-  background: var(--accent-soft);
-  border-left: 3px solid var(--accent);
+  background: var(--paper-soft);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent-text);
+}
+.console-hint::before {
+  content: "Tip";
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-text);
 }
 .console-hint-text {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--ink);
   overflow-wrap: break-word;
 }
@@ -1401,6 +1461,20 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   }
 }
 
+@media (max-width: 420px) {
+  .pg-main { padding: 0 16px 48px; }
+  .tour-btn { max-width: 100%; white-space: normal; text-align: center; }
+  .editor-bar { gap: 6px; padding: 8px 10px; }
+  .editor-badge { padding: 3px 6px; font-size: 9.5px; letter-spacing: 0.1em; }
+  .editor-mode { font-size: 9.5px; letter-spacing: 0.1em; }
+  .editor-copy-btn { padding: 4px 8px; font-size: 9.5px; letter-spacing: 0.08em; }
+  .run-bar .btn { padding: 12px 14px; font-size: 11px; }
+  .console-bar { padding: 9px 12px; }
+  .console-log { padding: 12px; }
+  .console-prompt { padding: 4px 12px; }
+  .console-prompt-help { padding: 8px 12px; }
+}
+
 /* Touch devices: guarantee comfortable tap targets for every page control */
 @media (pointer: coarse) {
   .lang-tab,
@@ -1412,6 +1486,7 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .tour-link,
   .tour-btn,
   .tut-close { min-height: 44px; }
+  .editor-copy-btn { min-height: 40px; padding: 6px 12px; }
   .tour-actions .btn { min-height: 44px; }
   .run-bar .btn,
   .tutorial-btn { min-height: 46px; }
@@ -1423,9 +1498,11 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .term-wait .term-status::before,
   .term:has(.term-running) .term-status::before,
   .term-running::before { animation: none; }
+  .run-status[data-state="running"] .status-dot { box-shadow: none; }
   .lang-tab,
   .example-btn,
   .code-editor,
+  .editor-copy-btn,
   .console-prompt,
   .console-prompt-field,
   .console-ask-hint .use-suggested-btn,
@@ -1437,7 +1514,8 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .tour-tip,
   .tut-close { transition: none; }
   .run-bar .btn { transition: none; }
-  .run-bar .btn:hover:not(:disabled) { transform: none; }
+  .run-bar .btn:hover:not(:disabled),
+  .editor-copy-btn:active:not(:disabled) { transform: none; }
   .tutorial-btn:hover,
   .tutorial-btn:active { transform: none; }
 }
