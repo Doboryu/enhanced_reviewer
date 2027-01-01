@@ -16,10 +16,3 @@ services:
         sync: false
       - key: FRONTEND_ORIGIN
         sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      # Optional: auto-derived from RENDER_EXTERNAL_URL on Render; set only for custom API domains.
-      - key: GOOGLE_CALLBACK_URL
-        sync: false
