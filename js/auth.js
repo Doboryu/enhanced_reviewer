@@ -31,7 +31,7 @@ export const API_BASE = normalizeApiBase(typeof window !== 'undefined' ? window.
   || metaApiBase()
   || (/(localhost|127\.0\.0\.1)/.test((typeof location !== 'undefined' && location.hostname) || '')
     ? 'http://localhost:5000'
-    : 'https://YOUR-RENDER-SERVICE.onrender.com');
+    : 'https://modules-lessons-api.onrender.com');
 
 let accessToken = null; // memory only
 let currentUser = null; // {id,email,username,displayName,role,colorTemplate,...}
