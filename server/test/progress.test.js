@@ -422,3 +422,15 @@ test('controller: GET/PUT happy path, stale 200 applied:false, 400 json, 401 wit
   assert.equal(getUserIdFromRequest({ user: { userId: 'x' } }), 'x');
   assert.equal(getUserIdFromRequest({}), null);
 });
+
+test('validateTermData caps array length at 500 entries to prevent Atlas M0 doc bloat', () => {
+  const ok500 = Array.from({ length: 500 }, (_, i) => i);
+  const res = validateTermData({ lessons: ok500 });
+  assert.equal(res.lessons.length, 500);
+
+  const tooBig = Array.from({ length: 501 }, (_, i) => i);
+  assert.throws(
+    () => validateTermData({ lessons: tooBig }),
+    is400With('lessons'),
+  );
+});

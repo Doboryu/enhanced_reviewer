@@ -595,6 +595,10 @@ export const python = {
                 "Collections extend these core types. A list is ordered and mutable, written with square brackets such as [1, 2, 3]. A tuple is ordered and immutable, written with parentheses such as (1, 2, 3).",
                 "A dictionary stores key-value pairs such as {'name': 'James'} and is accessed by key. A set stores unique items with no duplicates, such as {1, 2, 2, 3} becoming {1, 2, 3}."
               ],
+              "code": {
+                "caption": "Try it — list, tuple, dictionary, and set",
+                "code": "scores = [80, 90, 85]             # list: ordered and mutable\nscores.append(95)\n\ncoords = (10, 20)                 # tuple: ordered and immutable\nstudent = {'name': 'Ana', 'age': 20}  # dict: key-value pairs\nunique_nums = {1, 2, 2, 3}        # set: duplicates removed\n\nprint('List:', scores)\nprint('Tuple:', coords[0])\nprint('Dict:', student['name'])\nprint('Set:', unique_nums)"
+              },
               "visual": {
                 "type": "sort",
                 "title": "Which collection is it?",
@@ -734,6 +738,16 @@ export const python = {
           "front": "Which collection stores key-value pairs, and which stores unique items?",
           "back": "A dictionary stores key-value pairs; a set stores unique items and removes duplicates.",
           "hint": "One maps keys to values; the other eliminates duplicates."
+        },
+        {
+          "front": "How do negative indexes and slices work on Python strings?",
+          "back": "Negative indexes count from the end (-1 is the last character). A slice s[start:end] includes start and excludes end, so 'Python'[0:3] is 'Pyt'.",
+          "hint": "Start is included, end is excluded; -1 sits at the very end."
+        },
+        {
+          "front": "What are Python's main variable naming rules and style conventions?",
+          "back": "Start with a letter or underscore (never a digit), use only letters/digits/underscores, avoid keywords, and note case sensitivity. Use snake_case for variables/functions and PascalCase for classes.",
+          "hint": "Think about underscores between words and why 2nd_name or class fails."
         }
       ],
       "quiz": [
@@ -791,6 +805,39 @@ export const python = {
           ],
           "answer": 2,
           "explain": "An f-string evaluates the expression inside braces, so {name} is replaced by the value 'Ana', giving Hi, Ana!."
+        },
+        {
+          "q": "What does 'Python'[-1] evaluate to?",
+          "options": [
+            "'P'",
+            "'n'",
+            "'o'",
+            "An IndexError"
+          ],
+          "answer": 1,
+          "explain": "Negative indexes count backward from the end of the string, so -1 returns the last character, 'n'."
+        },
+        {
+          "q": "What happens when you run text = 'Python'; text[0] = 'J'?",
+          "options": [
+            "text becomes 'Jython'",
+            "Python ignores the assignment and keeps 'Python'",
+            "Python raises a TypeError because strings are immutable",
+            "text becomes ['J', 'y', 't', 'h', 'o', 'n']"
+          ],
+          "answer": 2,
+          "explain": "Python strings are immutable, so you cannot assign to an individual character index; attempting to do so raises a TypeError."
+        },
+        {
+          "q": "Which expression safely joins text with an integer variable age = 20 without raising a TypeError?",
+          "options": [
+            "'Age: ' + age",
+            "'Age: ' + str(age)",
+            "'Age: ' - age",
+            "int('Age: ') + age"
+          ],
+          "answer": 1,
+          "explain": "In Python 3, + cannot combine a str and an int directly. Converting the number with str(age) (or using an f-string like f'Age: {age}') works cleanly."
         }
       ],
       "labLessons": [
@@ -920,6 +967,16 @@ export const python = {
               "title": "While Loop",
               "caption": "Count down from 5 to 1",
               "code": "count = 5\n\nwhile count >= 1:\n    print(\"Countdown:\", count)\n    count -= 1\n\nprint(\"Liftoff!\")"
+            },
+            {
+              "title": "Strings & Slicing",
+              "caption": "Index, slice, and format strings with f-strings",
+              "code": "word = \"Python\"\nprint(f\"First: {word[0]}, Last: {word[-1]}\")\nprint(f\"Slice [0:3]: {word[0:3]}\")\nprint(f\"Length: {len(word)}, Upper: {word.upper()}\")"
+            },
+            {
+              "title": "Lists & Dictionaries",
+              "caption": "Store a list of scores and a student record",
+              "code": "scores = [88, 92, 79]\nscores.append(95)\n\nstudent = {\"name\": \"Jiro\", \"course\": \"IT 207\"}\navg = sum(scores) / len(scores)\n\nprint(f\"{student['name']} ({student['course']}) average: {avg:.1f}\")"
             }
           ]
         }

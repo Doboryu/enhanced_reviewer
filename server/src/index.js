@@ -13,6 +13,8 @@ import errorHandler from './middleware/errorHandler.js';
 import {
   apiLimiter,
   authLimiter,
+  registerLimiter,
+  progressWriteLimiter,
   credentialLimiter,
 } from './middleware/rateLimits.js';
 import { rejectInjection } from './middleware/securityGuard.js';
@@ -77,7 +79,8 @@ app.use(passport.initialize());
 app.use('/api', apiLimiter);
 app.use('/api/auth', authLimiter);
 app.use('/api/auth/login', credentialLimiter);
-app.use('/api/auth/register', credentialLimiter);
+app.use('/api/auth/register', registerLimiter, credentialLimiter);
+app.put('/api/progress/:subjectId/:term', progressWriteLimiter);
 
 // Injection guard on write surfaces, before routers.
 app.use(['/api/auth', '/api/progress', '/api/me', '/api/admin'], rejectInjection);

@@ -125,14 +125,28 @@ function normalizeUser(data) {
 function errorMessageFrom(data, fallback) {
   try {
     if (data && typeof data === 'object') {
+      const details = (data.error && typeof data.error === 'object' && Array.isArray(data.error.details) && data.error.details.length && data.error.details)
+        || (data.error && typeof data.error === 'object' && Array.isArray(data.error.issues) && data.error.issues.length && data.error.issues)
+        || (Array.isArray(data.details) && data.details.length && data.details)
+        || (Array.isArray(data.issues) && data.issues.length && data.issues)
+        || null;
+      if (details) {
+        const msgs = details.map((d) => {
+          if (!d) return '';
+          if (typeof d === 'string') return d.trim();
+          if (typeof d === 'object') {
+            const msg = typeof d.message === 'string' ? d.message.trim() : '';
+            const field = typeof d.path === 'string' ? d.path.trim() : '';
+            if (field && field !== '(root)' && msg) return `${field}: ${msg}`;
+            return msg || JSON.stringify(d);
+          }
+          return '';
+        }).filter(Boolean);
+        if (msgs.length) return msgs.join('; ');
+      }
       if (typeof data.error === 'string' && data.error.trim()) return data.error;
       if (data.error && typeof data.error === 'object' && typeof data.error.message === 'string' && data.error.message.trim()) return data.error.message;
       if (typeof data.message === 'string' && data.message.trim()) return data.message;
-      const issues = data.issues || data.details || (data.error && data.error.issues);
-      if (Array.isArray(issues)) {
-        const msgs = issues.map((i) => (i && (i.message || JSON.stringify(i))) || '').filter(Boolean);
-        if (msgs.length) return msgs.join('; ');
-      }
     }
     if (typeof data === 'string' && data.trim()) return data;
   } catch (e) { /* ignore */ }

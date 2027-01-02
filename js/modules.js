@@ -45,6 +45,7 @@ let lessonCheck = freshCheck();
 let flashIndex = 0;
 let flashFlipped = false;
 let flashClueShown = false;
+let activeFlashFlip = null;
 
 let quizIndex = 0;
 let quizScore = 0;
@@ -514,10 +515,19 @@ function openSubject(id, opts) {
     } else {
       selectedLesson = defaultLessonIndex(tdata, id, currentTerm);
     }
+    const activeLesson = lessons[selectedLesson];
+    const lessonTopics = activeLesson ? topicsOf(activeLesson) : [];
+    if (validIndex(options.topicIndex) && options.topicIndex < lessonTopics.length) {
+      activeTopicIndex = options.topicIndex;
+    }
+    const cards = Array.isArray(tdata.flashcards) ? tdata.flashcards : [];
+    if (validIndex(options.cardIndex) && options.cardIndex < cards.length) {
+      flashIndex = options.cardIndex;
+    }
   }
 
   clearSearchState();
-  markActivity(currentView);
+  if (tdata) markActivity(currentView);
   if (options.focus !== false) pendingFocus = '.subject-item.active';
   renderSubjectList();
   renderDetail();
@@ -538,8 +548,10 @@ function selectTerm(key) {
   currentView = 'lessons';
   resetTermState();
   const tdata = termsOf(s)[key] || null;
-  if (tdata) selectedLesson = defaultLessonIndex(tdata, s.id, key);
-  markActivity('lessons');
+  if (tdata) {
+    selectedLesson = defaultLessonIndex(tdata, s.id, key);
+    markActivity('lessons');
+  }
   pendingFocus = '.term-tab.active';
   renderSubjectList();
   renderDetail();
@@ -606,6 +618,7 @@ function scrollAfterWorkspaceChange() {
    ============================================================ */
 function renderDetail() {
   if (!detailPane) return;
+  activeFlashFlip = null;
 
   if (searchActive) {
     renderSearchResults();
@@ -673,8 +686,9 @@ function renderDetail() {
   if (tdata && stats) {
     const questions = stats.questions;
 
+    const qTotal = prog.quizTotal || questions.length;
     const quizMeta = stats.quizAttempted
-      ? 'Best score ' + prog.quizBest + '/' + (prog.quizTotal || questions.length)
+      ? 'Best score ' + prog.quizBest + '/' + qTotal
       : 'Not attempted';
 
     const stepDefs = [
@@ -694,7 +708,7 @@ function renderDetail() {
         view: 'quiz',
         title: 'Quiz',
         meta: quizMeta,
-        done: (prog.quizTotal > 0 && prog.quizBest >= Math.ceil(prog.quizTotal * 0.8))
+        done: (prog.quizAttempts > 0 && qTotal > 0 && prog.quizBest >= Math.ceil(qTotal * 0.8))
       }
     ];
     if (stats.labs.length > 0) {
@@ -728,7 +742,7 @@ function renderDetail() {
       '<div class="term-panel" id="termPanel" role="tabpanel" aria-labelledby="termTab-' + esc(currentTerm) + '">' +
         '<div class="term-progress">' +
           '<div class="term-progress-top"><span class="kicker">' + esc(label) + ' progress</span><strong>' + stats.pct + '%</strong></div>' +
-          '<div class="bar"><i style="width:' + stats.pct + '%"></i></div>' +
+          '<div class="bar" role="progressbar" aria-label="' + esc(label) + ' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + stats.pct + '"><i style="width:' + stats.pct + '%"></i></div>' +
         '</div>' +
         '<ol class="path" aria-label="Learning path">' + pathHtml + '</ol>' +
         '<div class="view-body" id="viewBody"></div>' +
@@ -941,16 +955,28 @@ function renderVizFlow(container, v) {
   container.innerHTML = vizShell('flow', v, defaults, bodyHtml);
 
   const detailP = container.querySelector('.viz-detail p');
-  container.querySelectorAll('.viz-step').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.i);
-      if (!Number.isInteger(i) || !steps[i]) return;
-      container.querySelectorAll('.viz-step').forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      if (detailP) detailP.textContent = steps[i].detail || '';
+  const stepBtns = Array.from(container.querySelectorAll('.viz-step'));
+  const selectStep = (i, shouldFocus) => {
+    if (!Number.isInteger(i) || !steps[i]) return;
+    stepBtns.forEach((b, bi) => {
+      const on = bi === i;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (detailP) detailP.textContent = steps[i].detail || '';
+    if (shouldFocus && stepBtns[i]) focusElement(stepBtns[i]);
+  };
+  stepBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => selectStep(idx, false));
+    btn.addEventListener('keydown', (e) => {
+      let next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % stepBtns.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + stepBtns.length) % stepBtns.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = stepBtns.length - 1;
+      if (next === null) return;
+      e.preventDefault();
+      selectStep(next, true);
     });
   });
 }
@@ -985,16 +1011,28 @@ function renderVizLayers(container, v) {
   container.innerHTML = vizShell('layers', v, defaults, bodyHtml);
 
   const detailP = container.querySelector('.viz-detail p');
-  container.querySelectorAll('.viz-layer').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.i);
-      if (!Number.isInteger(i) || !layers[i]) return;
-      container.querySelectorAll('.viz-layer').forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      if (detailP) detailP.textContent = layers[i].detail || '';
+  const layerBtns = Array.from(container.querySelectorAll('.viz-layer'));
+  const selectLayer = (i, shouldFocus) => {
+    if (!Number.isInteger(i) || !layers[i]) return;
+    layerBtns.forEach((b, bi) => {
+      const on = bi === i;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (detailP) detailP.textContent = layers[i].detail || '';
+    if (shouldFocus && layerBtns[i]) focusElement(layerBtns[i]);
+  };
+  layerBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => selectLayer(idx, false));
+    btn.addEventListener('keydown', (e) => {
+      let next = null;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (idx + 1) % layerBtns.length;
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (idx - 1 + layerBtns.length) % layerBtns.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = layerBtns.length - 1;
+      if (next === null) return;
+      e.preventDefault();
+      selectLayer(next, true);
     });
   });
 }
@@ -1019,7 +1057,7 @@ function renderVizCards(container, v) {
       cards.map((c, i) => (
         '<button class="viz-card" data-i="' + i + '" type="button" aria-pressed="false">' +
           '<span class="viz-card-front">' + esc(c.front) + '</span>' +
-          '<span class="viz-card-back">' + esc(c.back) + '</span>' +
+          '<span class="viz-card-back" aria-hidden="true">' + esc(c.back) + '</span>' +
         '</button>'
       )).join('') +
     '</div>';
@@ -1030,6 +1068,16 @@ function renderVizCards(container, v) {
     btn.addEventListener('click', () => {
       const on = btn.classList.toggle('flipped');
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const front = btn.querySelector('.viz-card-front');
+      const back = btn.querySelector('.viz-card-back');
+      if (front) {
+        if (on) front.setAttribute('aria-hidden', 'true');
+        else front.removeAttribute('aria-hidden');
+      }
+      if (back) {
+        if (on) back.removeAttribute('aria-hidden');
+        else back.setAttribute('aria-hidden', 'true');
+      }
     });
   });
 }
@@ -1075,13 +1123,23 @@ function renderVizCompare(container, v) {
   container.innerHTML = vizShell('compare', v, defaults, bodyHtml);
 
   const sideBtns = Array.from(container.querySelectorAll('.viz-compare-side'));
-  sideBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      sideBtns.forEach((b) => {
-        const on = b === btn;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
+  const selectSide = (idx, shouldFocus) => {
+    if (!sideBtns[idx]) return;
+    sideBtns.forEach((b, bi) => {
+      const on = bi === idx;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (shouldFocus) focusElement(sideBtns[idx]);
+  };
+  sideBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => selectSide(idx, false));
+    btn.addEventListener('keydown', (e) => {
+      if (sideBtns.length < 2) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        selectSide((idx + 1) % sideBtns.length, true);
+      }
     });
   });
 }
@@ -1093,7 +1151,7 @@ function renderVizSort(container, v) {
     .filter((c) => c != null && String(c).trim() !== '')
     .map((c) => String(c));
 
-  const items = (Array.isArray(v.items) ? v.items : [])
+  const rawItems = (Array.isArray(v.items) ? v.items : [])
     .filter((it) => it && typeof it === 'object')
     .map((it) => ({
       text: it.text != null ? String(it.text) : '',
@@ -1102,10 +1160,16 @@ function renderVizSort(container, v) {
     }))
     .filter((it) => Number.isInteger(it.category) && it.category >= 0 && it.category < categories.length);
 
-  if (categories.length < 2 || !items.length) {
+  if (categories.length < 2 || !rawItems.length) {
     container.innerHTML = vizShell('sort', v, defaults, vizEmpty('This sorting activity is not available.'));
     return;
   }
+
+  const order = deterministicShuffle(
+    rawItems.length,
+    (v.title || '') + '|' + rawItems.map((it) => it.text).join('|')
+  );
+  const items = order.map((i) => rawItems[i]);
 
   const total = items.length;
   const bodyHtml =
@@ -1169,13 +1233,15 @@ function renderVizSort(container, v) {
       if (!item) return;
 
       if (cat === item.category) {
-        const last = idx === total - 1;
         idx++;
         if (idx >= total) {
           done = true;
           buckets.forEach((b) => { b.disabled = true; });
           if (resetEl) resetEl.hidden = false;
-          setFeedback('correct', last && item.explain ? 'Correct. ' + item.explain : (item.explain || 'Correct. All items sorted — great work!'));
+          const finishMsg = item.explain
+            ? 'Correct. ' + item.explain + ' All items sorted!'
+            : 'Correct. All items sorted — great work!';
+          setFeedback('correct', finishMsg);
           paint();
           if (resetEl) focusElement(resetEl);
         } else {
@@ -1183,7 +1249,8 @@ function renderVizSort(container, v) {
           paint();
         }
       } else {
-        setFeedback('wrong', 'Not quite — try another bucket.');
+        const pickedLabel = categories[cat] ? '“' + categories[cat] + '” isn\u2019t the right bucket. ' : '';
+        setFeedback('wrong', 'Not quite — ' + pickedLabel + 'Try another bucket.');
       }
     });
   });
@@ -1370,8 +1437,11 @@ function renderVizTrace(container, v) {
 
   const paint = () => {
     lines.forEach((ln, i) => {
-      ln.classList.toggle('active', i === cur);
+      const isActive = i === cur;
+      ln.classList.toggle('active', isActive);
       ln.classList.toggle('done', i < cur);
+      if (isActive) ln.setAttribute('aria-current', 'step');
+      else ln.removeAttribute('aria-current');
     });
     const row = rows[cur] || { values: {}, note: '' };
     const vals = row.values || {};
@@ -1490,8 +1560,9 @@ const PLAYGROUND_LANG = { mobile: 'dart', python: 'python', java: 'java', cpp: '
 
 function playgroundHref(codeText) {
   const lang = PLAYGROUND_LANG[currentId];
-  if (!lang || !codeText) return null;
-  return 'programming.html?lang=' + encodeURIComponent(lang) + '&code=' + encodeURIComponent(String(codeText));
+  const text = codeText == null ? '' : String(codeText);
+  if (!lang || text.trim() === '' || text.length > 20000) return null;
+  return 'programming.html?lang=' + encodeURIComponent(lang) + '&code=' + encodeURIComponent(text);
 }
 
 function topicBodyHtml(topic) {
@@ -1625,7 +1696,7 @@ function renderLessons(body, tdata) {
   const done = doneSet.has(selectedLesson);
   const hasNext = selectedLesson < lessons.length - 1;
   let primaryLabel;
-  const checkSkipped = checkValid && !(lessonCheck.answered && lessonCheck.correct);
+  const checkSkipped = checkValid && !lessonCheck.answered;
   if (!done) primaryLabel = checkSkipped ? 'Mark complete (check skipped) &amp; continue' : 'Mark complete &amp; continue';
   else if (hasNext) primaryLabel = 'Next lesson →';
   else primaryLabel = 'Start flashcards →';
@@ -1705,9 +1776,13 @@ function renderLessons(body, tdata) {
           } catch (err) { /* selection is a best-effort fallback */ }
         }
         btn.textContent = ok ? 'Copied!' : 'Press Ctrl+C';
+        btn.classList.toggle('copied', ok);
         if (btn._codeCopyTimer) clearTimeout(btn._codeCopyTimer);
         btn._codeCopyTimer = setTimeout(() => {
-          if (btn.isConnected) btn.textContent = 'Copy code';
+          if (btn.isConnected) {
+            btn.textContent = 'Copy code';
+            btn.classList.remove('copied');
+          }
         }, 1600);
         if (btn.isConnected) focusElement(btn);
       });
@@ -1848,6 +1923,9 @@ function renderLessons(body, tdata) {
           scrollFeedbackIntoView(feedback);
           focusElement(feedback);
         }
+        if (primaryBtn && !done) {
+          primaryBtn.textContent = 'Mark complete & continue';
+        }
       });
     });
   }
@@ -1878,7 +1956,7 @@ function renderFlashcards(body, tdata) {
   const progressHtml =
     '<div class="flash-progress">' +
       '<span class="lbl">Known ' + knownCount + ' of ' + cards.length + '</span>' +
-      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="bar" role="progressbar" aria-label="Flashcards known" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
     '</div>';
 
   if (allKnown) {
@@ -1916,7 +1994,7 @@ function renderFlashcards(body, tdata) {
         '<span class="pos">Card ' + (flashIndex + 1) + ' of ' + cards.length + '</span>' +
         '<button class="reset" id="flashReset" type="button">Reset deck</button>' +
       '</div>' +
-      '<div class="flashcard' + (flashFlipped ? ' flipped' : '') + '" id="flashcard" role="group" tabindex="0">' +
+      '<div class="flashcard' + (flashFlipped ? ' flipped' : '') + '" id="flashcard" role="group" aria-label="Flashcard" tabindex="0">' +
         '<div class="flashcard-inner">' +
           '<div class="card-face card-front"' + (flashFlipped ? ' aria-hidden="true"' : '') + '>' +
             '<span class="face-label">Question</span>' +
@@ -1934,7 +2012,7 @@ function renderFlashcards(body, tdata) {
           '<p class="flash-clue-text" id="flashClue"' + (flashClueShown && !flashFlipped ? '' : ' hidden') + '>' + esc(hintText) + '</p>' +
           '<span class="flash-clue-live" id="flashClueLive" role="status" aria-live="polite"></span>' +
         '</div>' : '') +
-      '<p class="flash-hint">Click the card to reveal the answer, then rate yourself.</p>' +
+      '<p class="flash-hint">Click the card or press Space / Enter to flip · ← / → to navigate.</p>' +
       '<div class="flash-assess" id="flashAssess"' + (flashFlipped ? '' : ' hidden') + '>' +
         '<button class="btn btn-ghost btn-small" id="flashReview" type="button">Needs review</button>' +
         '<button class="btn btn-accent btn-small" id="flashKnown" type="button">Got it</button>' +
@@ -1995,14 +2073,10 @@ function renderFlashcards(body, tdata) {
     setClueShown(false, false);
   };
 
+  activeFlashFlip = flip;
+
   if (cardEl) {
     cardEl.addEventListener('click', flip);
-    cardEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        flip();
-      }
-    });
   }
 
   if (flipBtn) flipBtn.addEventListener('click', flip);
@@ -2158,7 +2232,7 @@ function renderQuiz(body, tdata) {
   }
 
   const isLast = quizIndex === total - 1;
-  const progressPct = total ? Math.round((quizIndex / total) * 100) : 0;
+  const progressPct = total ? Math.round(((quizIndex + (alreadyAnswered ? 1 : 0)) / total) * 100) : 0;
 
   body.innerHTML =
     '<div class="quiz-wrap">' +
@@ -2166,7 +2240,7 @@ function renderQuiz(body, tdata) {
         '<span class="pos">Question ' + (quizIndex + 1) + ' of ' + total + '</span>' +
         '<span class="pos">Score ' + quizScore + '</span>' +
       '</div>' +
-      '<div class="quiz-score-track"><div class="quiz-score-fill" style="width:' + progressPct + '%"></div></div>' +
+      '<div class="quiz-score-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progressPct + '"><div class="quiz-score-fill" style="width:' + progressPct + '%"></div></div>' +
       '<div class="quiz-q">' + esc(q.q) + '</div>' +
       '<div class="quiz-opts" id="quizOpts">' + optsHtml + '</div>' +
       '<div id="quizFeedback" aria-live="polite">' + feedbackHtml + '</div>' +
@@ -2209,6 +2283,12 @@ function renderQuiz(body, tdata) {
 
         const statusPos = body.querySelectorAll('.quiz-status .pos');
         if (statusPos.length > 1) statusPos[1].textContent = 'Score ' + quizScore;
+
+        const nextPct = total ? Math.round(((quizIndex + 1) / total) * 100) : 0;
+        const track = body.querySelector('.quiz-score-track');
+        const fill = body.querySelector('.quiz-score-fill');
+        if (track) track.setAttribute('aria-valuenow', String(nextPct));
+        if (fill) fill.style.width = nextPct + '%';
 
         const note = document.getElementById('quizNote');
         if (note) note.textContent = isLast ? 'Ready to see your results.' : 'Press Next to continue.';
@@ -2467,10 +2547,14 @@ function renderLabs(body, tdata) {
       cb.addEventListener('change', () => {
         const gi = Number(cb.dataset.gi);
         if (!Number.isInteger(gi) || gi < 0 || gi >= totalSteps) return;
+        const savedY = window.scrollY;
         safe(() => setLabStepDone(currentId, currentTerm, gi, cb.checked), undefined);
         focusLabStep = gi;
         renderSubjectList();
         renderDetail();
+        if (Math.abs(window.scrollY - savedY) > 2) {
+          safe(() => window.scrollTo(0, savedY), undefined);
+        }
       });
     });
   }
@@ -2567,7 +2651,7 @@ function renderLabs(body, tdata) {
    ============================================================ */
 function flattenText(parts) {
   const out = [];
-  const skipKeys = { type: true };
+  const skipKeys = { type: true, category: true };
   const push = (v) => {
     if (v == null) return;
     if (Array.isArray(v)) {
@@ -2628,12 +2712,19 @@ function collectSearchResults(query) {
           const bodyArr = Array.isArray(lesson.body) ? lesson.body : [];
           const objArr = Array.isArray(lesson.objectives) ? lesson.objectives : [];
           const topicArr = Array.isArray(lesson.topics) ? lesson.topics : [];
+          const directHay = flattenText([lesson.title, lesson.objectives, lesson.body]);
+          let matchedTopicIndex = 0;
           let snippet = '';
-          if (topicArr.length && topicArr[0] && typeof topicArr[0] === 'object') {
-            const tb = Array.isArray(topicArr[0].body)
-              ? topicArr[0].body
-              : (typeof topicArr[0].body === 'string' ? [topicArr[0].body] : []);
-            snippet = tb[0] || '';
+          if (topicArr.length && !directHay.includes(q)) {
+            const idx = topicArr.findIndex((tp) => flattenText([tp]).includes(q));
+            if (idx >= 0) matchedTopicIndex = idx;
+          }
+          const snippetTopic = topicArr[matchedTopicIndex] || topicArr[0];
+          if (snippetTopic && typeof snippetTopic === 'object') {
+            const tb = Array.isArray(snippetTopic.body)
+              ? snippetTopic.body
+              : (typeof snippetTopic.body === 'string' ? [snippetTopic.body] : []);
+            snippet = tb[0] || snippetTopic.title || '';
           }
           if (!snippet) snippet = bodyArr[0] || objArr[0] || '';
           results.push({
@@ -2645,15 +2736,16 @@ function collectSearchResults(query) {
             title: lesson.title || 'Lesson',
             snippet,
             view: 'lessons',
-            lessonIndex: li
+            lessonIndex: li,
+            topicIndex: matchedTopicIndex
           });
         }
       });
 
       const cards = Array.isArray(tdata.flashcards) ? tdata.flashcards : [];
-      cards.forEach((card) => {
+      cards.forEach((card, ci) => {
         if (!card) return;
-        const hay = flattenText([card.front, card.back, card.hint]);
+        const hay = flattenText([card.front, card.back, card.clue, card.hint]);
         if (q && hay.includes(q)) {
           termHasResult = true;
           results.push({
@@ -2664,7 +2756,8 @@ function collectSearchResults(query) {
             type: 'Flashcard',
             title: card.front || 'Flashcard',
             snippet: card.back || '',
-            view: 'flashcards'
+            view: 'flashcards',
+            cardIndex: ci
           });
         }
       });
@@ -2703,6 +2796,7 @@ function collectSearchResults(query) {
         ]);
         if (q && hay.includes(q)) {
           termHasResult = true;
+          const tplNames = labTemplates.map((tpl) => tpl.title).filter(Boolean).join(', ');
           results.push({
             subjectId: s.id,
             subjectName: s.name,
@@ -2710,7 +2804,7 @@ function collectSearchResults(query) {
             termLabel: t.label,
             type: 'Lab',
             title: lab.title || 'Laboratory lesson',
-            snippet: lab.objective || '',
+            snippet: lab.objective || (tplNames ? 'Code templates: ' + tplNames : ''),
             view: 'lab',
             labIndex: li
           });
@@ -2732,12 +2826,15 @@ function collectSearchResults(query) {
     });
   });
 
-  return results.slice(0, 60);
+  return { items: results.slice(0, 60), total: results.length };
 }
 
 function renderSearchResults() {
-  const results = collectSearchResults(searchQuery);
+  const { items: results, total } = collectSearchResults(searchQuery);
   const count = results.length;
+  const countText = total > count
+    ? 'Showing first ' + count + ' of ' + total + ' matches'
+    : count + ' match' + (count === 1 ? '' : 'es');
 
   let html =
     '<div class="search-results">' +
@@ -2745,7 +2842,7 @@ function renderSearchResults() {
         '<p class="kicker">Search</p>' +
         '<h2>Results for “' + esc(searchQuery) + '”</h2>' +
         '<div class="search-results-meta">' +
-          '<span>' + count + ' match' + (count === 1 ? '' : 'es') + '</span>' +
+          '<span>' + esc(countText) + '</span>' +
           '<button class="link-btn" id="clearSearch" type="button">Clear search</button>' +
         '</div>' +
       '</div>';
@@ -2791,14 +2888,87 @@ function renderSearchResults() {
         term: r.term || undefined,
         view: r.view || undefined,
         lessonIndex: isLesson ? r.lessonIndex : undefined,
+        topicIndex: isLesson && validIndex(r.topicIndex) ? r.topicIndex : undefined,
         labIndex: isLab ? r.labIndex : undefined,
+        cardIndex: r.type === 'Flashcard' && validIndex(r.cardIndex) ? r.cardIndex : undefined,
         scrollToLesson: isLesson,
         scrollToLab: isLab,
-        scrollTop: r.type === 'Subject'
+        scrollTop: !isLesson && !isLab
       });
     });
   });
 }
+
+if (searchInput) {
+  searchInput.addEventListener('search', () => {
+    if (searchActive && !searchInput.value.trim()) {
+      clearSearchState();
+      renderSubjectList();
+      renderDetail();
+    }
+  });
+}
+
+function isEditableTarget(target) {
+  if (!target || typeof target !== 'object') return false;
+  const tag = typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return Boolean(target.isContentEditable);
+}
+
+function isInteractiveControl(target) {
+  if (!target || typeof target.closest !== 'function') return false;
+  return Boolean(target.closest('button, a, summary, [role="button"], [role="tab"], [role="link"]'));
+}
+
+function hasOpenDialog() {
+  try {
+    if (document.querySelector('.glass-backdrop:not([hidden])')) return true;
+    const dialogs = document.querySelectorAll('[role="dialog"]');
+    for (let i = 0; i < dialogs.length; i++) {
+      if (!dialogs[i].closest('[hidden]')) return true;
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (searchActive || currentView !== 'flashcards') return;
+  if (!e || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (isEditableTarget(e.target) || hasOpenDialog()) return;
+
+  const tdata = currentTermData();
+  const cards = tdata && Array.isArray(tdata.flashcards) ? tdata.flashcards : [];
+  if (!cards.length) return;
+  if (!document.getElementById('flashcard')) return;
+
+  if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+    if (isInteractiveControl(e.target)) return;
+    e.preventDefault();
+    if (typeof activeFlashFlip === 'function') activeFlashFlip();
+    return;
+  }
+
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (e.target && typeof e.target.closest === 'function' && e.target.closest('[role="tablist"]')) return;
+    e.preventDefault();
+    if (e.key === 'ArrowLeft' && flashIndex > 0) {
+      flashIndex--;
+      flashFlipped = false;
+      flashClueShown = false;
+      pendingFocus = '#flashcard';
+      renderDetail();
+    } else if (e.key === 'ArrowRight' && flashIndex < cards.length - 1) {
+      flashIndex++;
+      flashFlipped = false;
+      flashClueShown = false;
+      pendingFocus = '#flashcard';
+      renderDetail();
+    }
+  }
+});
 
 if (searchForm) {
   searchForm.addEventListener('submit', (e) => {

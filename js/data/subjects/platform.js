@@ -25,8 +25,8 @@ export const platform = {
             {
               "title": "What an OS Is and What It Aims For",
               "body": [
-                "An operating system (OS) is system software that manages hardware and provides services to applications. It allocates CPU time, memory, and storage and keeps the platform stable, secure, and efficient — without it, programs would have to talk directly to hardware.",
-                "OS goals: execute user programs and make solving problems easier, make the computer convenient to use, and use hardware efficiently. The OS is both a resource manager (deciding who gets the CPU, memory, and devices) and an extended machine (offering files and windows that are easier than raw hardware)."
+                "An operating system (OS) is system software between hardware and applications. It allocates CPU time, memory, and storage so apps never talk to raw hardware directly.",
+                "Its three goals are running user programs, making computers convenient, and using hardware efficiently — acting as both a resource manager and an extended machine."
               ],
               "code": {
                 "caption": "OS as middleman between an application and the hardware (pseudocode)",
@@ -75,6 +75,10 @@ export const platform = {
                 "title": "Core OS functions",
                 "hint": "Click a card to reveal what it manages.",
                 "cards": [
+                  {
+                    "front": "Resource management",
+                    "back": "Allocates CPU time, memory, storage, and peripherals fairly among programs."
+                  },
                   {
                     "front": "Process management",
                     "back": "Starts, schedules, pauses, and ends running programs."
@@ -178,8 +182,8 @@ export const platform = {
             {
               "title": "Timeline: Batch Systems to Windows NT",
               "body": [
-                "Early batch systems such as GM-NAA I/O on the IBM 704 (1956) grouped similar jobs and ran them without user interaction, trading interactivity for efficient use of expensive hardware. Unix (1969) at Bell Labs brought a portable, multiuser, multitasking design that still influences Linux, macOS, and embedded systems.",
-                "The PC era made the OS personal: PC DOS (1981) on the IBM PC, the Macintosh (1984) with windows, icons, and a mouse, and Windows 1.0 (1985) as a GUI on MS-DOS, followed by Linux (1991) and Windows NT 3.1 (1993) for servers and desktops."
+                "Early batch systems like GM-NAA I/O on the IBM 704 (1956) ran queued jobs without user interaction to keep expensive hardware busy. Unix (1969, Bell Labs) pioneered a portable, multiuser, multitasking design still echoed in Linux and macOS.",
+                "Personal computing brought PC DOS (1981), the Macintosh GUI (1984), and Windows 1.0 (1985), followed by Linux (1991) and Windows NT 3.1 (1993)."
               ],
               "code": {
                 "caption": "OS milestones at a glance (reference timeline)",
@@ -313,7 +317,8 @@ export const platform = {
             {
               "title": "Network, Embedded, Mobile, and Desktop OSes",
               "body": [
-                "Other categories describe where an OS runs: a network OS (NetWare, Windows Server) manages shared resources on a network, an embedded OS (QNX, embedded Linux/Yocto) runs inside dedicated devices, a mobile OS (Android, iOS) powers phones and tablets, and a desktop OS (Windows, macOS, Linux) serves general-purpose computers. A system can belong to more than one category — QNX is both an RTOS and an embedded OS."
+                "Other categories describe where an OS runs: network OSes (NetWare, Windows Server) manage shared network resources; embedded OSes (QNX, embedded Linux/Yocto) run inside dedicated hardware; mobile OSes (Android, iOS) power phones and tablets; desktop OSes (Windows, macOS, Linux) serve personal computers.",
+                "Categories often overlap — QNX is both a real-time OS and an embedded OS."
               ],
               "visual": {
                 "type": "cards",
@@ -375,8 +380,8 @@ export const platform = {
             {
               "title": "CPU, ISA, Memory Hierarchy, and Buses",
               "body": [
-                "Computer system architecture defines how components interconnect: the CPU (the instruction set architecture, or ISA, is the contract between software and the processor, while microarchitecture is how a chip implements it), the memory hierarchy, I/O controllers and drivers, and buses.",
-                "The memory hierarchy moves data from fast, small, expensive registers and cache to slower, larger, cheaper RAM and disk so the CPU rarely waits. The three main buses are the data bus (carries data), the address bus (selects memory locations or devices), and the control bus (read/write, interrupts, clock signals)."
+                "Computer architecture connects the CPU, memory hierarchy, I/O controllers, and system buses. A CPU's instruction set architecture (ISA) is the contract software targets, while microarchitecture is how the chip implements it.",
+                "The memory hierarchy steps from fast, tiny registers and cache down to larger, cheaper RAM and disk so the CPU rarely stalls waiting for data."
               ],
               "visual": {
                 "type": "layers",
@@ -409,7 +414,8 @@ export const platform = {
             {
               "title": "I/O Controllers and the Three Buses",
               "body": [
-                "I/O controllers handle peripherals and talk to the CPU over buses, and device drivers are the OS software that controls each controller. The three main buses are the data bus (carries data values), the address bus (selects memory locations or devices), and the control bus (carries read/write commands, interrupts, and clock signals). Together they let the CPU exchange data with memory and devices."
+                "I/O controllers operate peripherals and talk to the CPU over buses, while device drivers are the OS software that manages each controller.",
+                "Three system buses carry the traffic: the data bus moves values, the address bus selects memory or device locations, and the control bus carries read/write signals, interrupts, and clock timing."
               ],
               "visual": {
                 "type": "cards",
@@ -472,8 +478,8 @@ export const platform = {
             {
               "title": "OS Architecture and System Calls",
               "body": [
-                "OS architecture covers the kernel (manages CPU, memory, devices, and essential functions), the shell (CLI or GUI interface), device drivers, the file system, and system libraries. Monolithic kernels share core services in kernel space — fast direct calls but tightly coupled and fault-prone, though they can support loadable modules. Layered designs stack components, which is easier to maintain and test but potentially slower.",
-                "Function calls call reusable code within a program and stay in user mode; system calls (syscalls) request kernel services — process control, file operations, and communication (pipes, sockets) — and switch into kernel mode so the OS can check permissions and do privileged work safely before returning."
+                "An OS combines the kernel (CPU, memory, and device core), shell (CLI/GUI), drivers, file system, and libraries. Monolithic kernels keep core services together in kernel space — fast with loadable modules, yet tightly coupled — while layered designs stack modules for easier maintenance at a small speed cost.",
+                "Ordinary function calls stay in user mode; system calls switch into kernel mode for privileged work like process control, file I/O, and IPC (pipes, sockets)."
               ],
               "code": {
                 "caption": "System calls in a file operation (C / POSIX style)",
@@ -574,8 +580,8 @@ export const platform = {
             {
               "title": "Memory and File Management",
               "body": [
-                "Memory management: the OS places the editor's code and working data in memory; typing updates working memory (RAM), not the disk. Saving asks the OS to write those changes to a file, and the OS decides which memory pages stay resident and which can be moved out when memory is tight.",
-                "File management: Save As gives a filename and folder; the editor requests a file operation through the file system, which organizes the data so it can be found and reopened, and manages directories, permissions, free space, and where the file's blocks live on storage."
+                "Memory management loads the editor's code and working data into RAM; typing updates RAM, not disk, and the OS decides which pages stay resident when memory gets tight.",
+                "File management handles Save As: the file system writes those edits to storage while tracking folders, permissions, free space, and disk blocks so the file can be reopened later."
               ],
               "visual": {
                 "type": "trace",
@@ -663,8 +669,8 @@ export const platform = {
             {
               "title": "Releasing Resources and Inspecting Managers",
               "body": [
-                "When the editor closes, the OS releases its resources: the process entry is removed, its memory is reclaimed, open file handles are closed, and the devices are freed for other programs. This full cycle — start, run, save, close — is a compact picture of all the OS managers working together.",
-                "On a terminal (Linux/macOS; similar tools exist on Windows) you can inspect each manager: ps for processes, free for memory, df for file systems, and ls for a saved file's details."
+                "Closing the editor completes the cycle: the OS removes the process entry, reclaims its RAM, closes open file handles, and frees devices for other apps.",
+                "In a terminal (Linux/macOS; Windows has equivalents), inspect each manager directly: ps for processes, free for memory, df for file systems, and ls for file details."
               ],
               "code": {
                 "caption": "Inspect the four managers from a terminal (Linux/macOS; similar tools exist on Windows)",
@@ -706,6 +712,11 @@ export const platform = {
                     "text": "A keypress raises an interrupt",
                     "category": 3,
                     "explain": "The controller, interrupt, and driver belong to device management."
+                  },
+                  {
+                    "text": "The display driver renders typed text on screen",
+                    "category": 3,
+                    "explain": "Drivers controlling peripherals like displays belong to device management."
                   }
                 ]
               }
@@ -761,6 +772,16 @@ export const platform = {
           "front": "What is a system call?",
           "back": "A request made by a program to the kernel for a service such as process control, file operations, or communication.",
           "hint": "The gateway from a user program into the kernel."
+        },
+        {
+          "front": "How do parallelism and concurrency differ?",
+          "back": "Parallelism runs instructions at the exact same instant on multiple cores; concurrency overlaps progress over time (such as one core rapidly switching tasks).",
+          "hint": "Same instant on two cores vs rapid switching on one core."
+        },
+        {
+          "front": "How do a real-time OS (RTOS) and a distributed OS differ?",
+          "back": "An RTOS (e.g. VxWorks, QNX) guarantees strict timing deadlines; a distributed OS (e.g. Amoeba) makes multiple networked machines act as one system.",
+          "hint": "Strict deadlines vs many machines appearing as one."
         }
       ],
       "quiz": [

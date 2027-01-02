@@ -2,9 +2,14 @@
    DESIGN TOKENS · RESET · BASE ELEMENTS
    Palette: #14213D (ink/navy) · #F4EDE0 (paper) · #FF6B5B (accent)
    Loaded first on every page.
+   Keys (12, DB/Zod allowlist order):
+   classic | sky | ocean | forest | berry | sunset |
+   sepia | mono | crimson | citrus | violet | slate
    ============================================================ */
 
-:root {
+/* ---------- 1. Swiss Coral (classic — default, exact bcc6b0a) ---------- */
+:root,
+:root[data-color="classic"] {
   --paper: #F4EDE0;
   --paper-soft: #FBF7F1;
   --ink: #14213D;
@@ -25,7 +30,8 @@
   color-scheme: light;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+:root[data-theme="dark"][data-color="classic"] {
   color-scheme: dark;
   --paper: #14213D;
   --paper-soft: #1b2a4a;
@@ -43,232 +49,372 @@
 }
 
 /* ---------- Color templates (Classic above stays default) ----------
-   Derived vars follow Classic: light paper-soft = paper 6% toward black,
-   ink-muted/faint = ink 28%/45% toward paper; dark paper-soft = paper 12%
-   toward ink, ink-muted/faint = ink 22%/42% toward paper. Lines ink-based
-   .18/.45 light, ink(paper-toned) .2/.5 dark. accent-soft = accent .12/.16.
-   accent-strong = accent-text (AA on glass/paper by construction). */
-:root[data-color="ocean"] {
-  --paper: #EEF4F2;
-  --paper-soft: #E0E5E3;
-  --ink: #123332;
-  --ink-muted: #506968;
-  --ink-faint: #496362;
-  --line: rgba(18, 51, 50, 0.18);
-  --line-strong: rgba(18, 51, 50, 0.45);
-  --accent: #2A9D8F;
-  --accent-text: #14665A;
-  --accent-strong: #14665A;
-  --accent-soft: rgba(42, 157, 143, 0.12);
-  --error-text: #14665A;
-  --on-accent: #000000;
-}
-:root[data-theme="dark"][data-color="ocean"] {
-  color-scheme: dark;
-  --paper: #0F2726;
-  --paper-soft: #29403E;
-  --ink: #EAF6F1;
-  --ink-muted: #BAC8C4;
-  --ink-faint: #8E9F9C;
-  --line: rgba(234, 246, 241, 0.2);
-  --line-strong: rgba(234, 246, 241, 0.5);
-  --accent: #2EC4B6;
-  --accent-text: #4FD8C8;
-  --accent-strong: #4FD8C8;
-  --accent-soft: rgba(46, 196, 182, 0.16);
-  --error-text: #4FD8C8;
-  --on-accent: #0F2726;
-}
+   12 flat Swiss editorial palettes with unmistakable paper, ink, and
+   accent separation in both light and dark modes (WCAG 2.1 AA/AAA). */
 
-:root[data-color="sunset"] {
-  --paper: #FBF1E4;
-  --paper-soft: #ECE3D6;
-  --ink: #3B2220;
-  --ink-muted: #715C57;
-  --ink-faint: #75605B;
-  --line: rgba(59, 34, 32, 0.18);
-  --line-strong: rgba(59, 34, 32, 0.45);
-  --accent: #E76F51;
-  --accent-text: #B84A2B;
-  --accent-strong: #A64327;
-  --accent-soft: rgba(231, 111, 81, 0.12);
-  --error-text: #A64327;
-  --on-accent: #3B2220;
-}
-:root[data-theme="dark"][data-color="sunset"] {
-  color-scheme: dark;
-  --paper: #2A1815;
-  --paper-soft: #43322E;
-  --ink: #FBEFE6;
-  --ink-muted: #CDC0B8;
-  --ink-faint: #A3958E;
-  --line: rgba(251, 239, 230, 0.2);
-  --line-strong: rgba(251, 239, 230, 0.5);
-  --accent: #F4845F;
-  --accent-text: #FF9E7A;
-  --accent-strong: #FF9E7A;
-  --accent-soft: rgba(244, 132, 95, 0.16);
-  --error-text: #FF9E7A;
-  --on-accent: #2A1815;
-}
-
-:root[data-color="mono"] {
-  --paper: #F2F2F0;
-  --paper-soft: #E3E3E2;
-  --ink: #1A1A1A;
-  --ink-muted: #565656;
-  --ink-faint: #5B5B5A;
-  --line: rgba(26, 26, 26, 0.18);
-  --line-strong: rgba(26, 26, 26, 0.45);
-  --accent: #525252;
-  --accent-text: #323232;
-  --accent-strong: #323232;
-  --accent-soft: rgba(82, 82, 82, 0.12);
-  --error-text: #323232;
-  --on-accent: #F2F2F0;
-}
-:root[data-theme="dark"][data-color="mono"] {
-  color-scheme: dark;
-  --paper: #161616;
-  --paper-soft: #303030;
-  --ink: #F2F2F0;
-  --ink-muted: #C2C2C0;
-  --ink-faint: #969694;
-  --line: rgba(242, 242, 240, 0.2);
-  --line-strong: rgba(242, 242, 240, 0.5);
-  --accent: #A3A3A3;
-  --accent-text: #D4D4D4;
-  --accent-strong: #D4D4D4;
-  --accent-soft: rgba(163, 163, 163, 0.16);
-  --error-text: #D4D4D4;
-  --on-accent: #161616;
-}
-
-/* Extra templates (forest/berry/sky/sepia) */
-:root[data-color="forest"] {
-  --paper: #F0F4EC;
-  --paper-soft: #E2E5DE;
-  --ink: #1E3320;
-  --ink-muted: #596959;
-  --ink-faint: #536353;
-  --line: rgba(30, 51, 32, 0.18);
-  --line-strong: rgba(30, 51, 32, 0.45);
-  --accent: #4C956C;
-  --accent-text: #2F6B45;
-  --accent-strong: #2F6B45;
-  --accent-soft: rgba(76, 149, 108, 0.12);
-  --error-text: #2F6B45;
-  --on-accent: #000000;
-}
-:root[data-theme="dark"][data-color="forest"] {
-  color-scheme: dark;
-  --paper: #14231A;
-  --paper-soft: #2E3C32;
-  --ink: #EAF3E4;
-  --ink-muted: #BBC5B8;
-  --ink-faint: #909C8F;
-  --line: rgba(234, 243, 228, 0.2);
-  --line-strong: rgba(234, 243, 228, 0.5);
-  --accent: #74C69D;
-  --accent-text: #8FD3AE;
-  --accent-strong: #8FD3AE;
-  --accent-soft: rgba(116, 198, 157, 0.16);
-  --error-text: #8FD3AE;
-  --on-accent: #000000;
-}
-:root[data-color="berry"] {
-  --paper: #F8EFF4;
-  --paper-soft: #E9E1E5;
-  --ink: #3A1F33;
-  --ink-muted: #6F5969;
-  --ink-faint: #735D6D;
-  --line: rgba(58, 31, 51, 0.18);
-  --line-strong: rgba(58, 31, 51, 0.45);
-  --accent: #B565A7;
-  --accent-text: #833A7C;
-  --accent-strong: #833A7C;
-  --accent-soft: rgba(181, 101, 167, 0.12);
-  --error-text: #833A7C;
-  --on-accent: #000000;
-}
-:root[data-theme="dark"][data-color="berry"] {
-  color-scheme: dark;
-  --paper: #281A26;
-  --paper-soft: #41333F;
-  --ink: #F9EDF5;
-  --ink-muted: #CBBFC7;
-  --ink-faint: #A1949E;
-  --line: rgba(249, 237, 245, 0.2);
-  --line-strong: rgba(249, 237, 245, 0.5);
-  --accent: #D48BC4;
-  --accent-text: #E8A6D8;
-  --accent-strong: #E8A6D8;
-  --accent-soft: rgba(212, 139, 196, 0.16);
-  --error-text: #E8A6D8;
-  --on-accent: #000000;
-}
+/* ---------- 2. Cyber Cobalt (sky) ---------- */
 :root[data-color="sky"] {
-  --paper: #EDF3FA;
-  --paper-soft: #DFE4EB;
-  --ink: #16283F;
-  --ink-muted: #526173;
-  --ink-faint: #576577;
-  --line: rgba(22, 40, 63, 0.18);
-  --line-strong: rgba(22, 40, 63, 0.45);
-  --accent: #4A90D9;
-  --accent-text: #2263A5;
-  --accent-strong: #2263A5;
-  --accent-soft: rgba(74, 144, 217, 0.12);
-  --error-text: #2263A5;
-  --on-accent: #000000;
+  --paper: #DCEBFF;
+  --paper-soft: #EEF5FF;
+  --ink: #0B1D42;
+  --ink-muted: #2B426E;
+  --ink-faint: #3E5580;
+  --line: rgba(11, 29, 66, 0.18);
+  --line-strong: rgba(11, 29, 66, 0.45);
+  --accent: #1D4ED8;
+  --accent-text: #1A44B8;
+  --accent-strong: #153696;
+  --accent-soft: rgba(29, 78, 216, 0.12);
+  --error-text: #A81C1C;
+  --on-accent: #FFFFFF;
 }
 :root[data-theme="dark"][data-color="sky"] {
   color-scheme: dark;
-  --paper: #101C2B;
-  --paper-soft: #2A3644;
-  --ink: #E8F1FA;
-  --ink-muted: #B8C2CC;
-  --ink-faint: #8D98A3;
-  --line: rgba(232, 241, 250, 0.2);
-  --line-strong: rgba(232, 241, 250, 0.5);
-  --accent: #6FB1F2;
-  --accent-text: #9CC8F5;
-  --accent-strong: #9CC8F5;
-  --accent-soft: rgba(111, 177, 242, 0.16);
-  --error-text: #9CC8F5;
-  --on-accent: #000000;
+  --paper: #081C47;
+  --paper-soft: #122D66;
+  --ink: #E6F1FF;
+  --ink-muted: #B6CFF0;
+  --ink-faint: #8FAED8;
+  --line: rgba(230, 241, 255, 0.2);
+  --line-strong: rgba(230, 241, 255, 0.5);
+  --accent: #38BDF8;
+  --accent-text: #67D2FF;
+  --accent-strong: #7DD9FF;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --error-text: #FF8A8A;
+  --on-accent: #071630;
 }
+
+/* ---------- 3. Lagoon Cyan (ocean) ---------- */
+:root[data-color="ocean"] {
+  --paper: #C8F2FA;
+  --paper-soft: #E3F9FD;
+  --ink: #062A36;
+  --ink-muted: #1E4F5E;
+  --ink-faint: #2F6273;
+  --line: rgba(6, 42, 54, 0.18);
+  --line-strong: rgba(6, 42, 54, 0.45);
+  --accent: #007A99;
+  --accent-text: #00617A;
+  --accent-strong: #004E63;
+  --accent-soft: rgba(0, 122, 153, 0.12);
+  --error-text: #A61C1C;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="ocean"] {
+  color-scheme: dark;
+  --paper: #04252E;
+  --paper-soft: #0B3A47;
+  --ink: #DFF9FF;
+  --ink-muted: #A8D8E3;
+  --ink-faint: #7EB4C2;
+  --line: rgba(223, 249, 255, 0.2);
+  --line-strong: rgba(223, 249, 255, 0.5);
+  --accent: #22D3EE;
+  --accent-text: #5EE6FA;
+  --accent-strong: #7AEBFD;
+  --accent-soft: rgba(34, 211, 238, 0.16);
+  --error-text: #FF9191;
+  --on-accent: #04252E;
+}
+
+/* ---------- 4. Matcha Moss (forest) ---------- */
+:root[data-color="forest"] {
+  --paper: #DCEAC0;
+  --paper-soft: #EEF5DF;
+  --ink: #1D290D;
+  --ink-muted: #405027;
+  --ink-faint: #506135;
+  --line: rgba(29, 41, 13, 0.18);
+  --line-strong: rgba(29, 41, 13, 0.45);
+  --accent: #4D7C0F;
+  --accent-text: #3B600A;
+  --accent-strong: #2E4B07;
+  --accent-soft: rgba(77, 124, 15, 0.12);
+  --error-text: #A31B1B;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="forest"] {
+  color-scheme: dark;
+  --paper: #15290C;
+  --paper-soft: #223E15;
+  --ink: #EFF6E2;
+  --ink-muted: #C2D6A7;
+  --ink-faint: #9BB37E;
+  --line: rgba(239, 246, 226, 0.2);
+  --line-strong: rgba(239, 246, 226, 0.5);
+  --accent: #A3E635;
+  --accent-text: #BEF264;
+  --accent-strong: #CEF783;
+  --accent-soft: rgba(163, 230, 53, 0.16);
+  --error-text: #FF9494;
+  --on-accent: #15290C;
+}
+
+/* ---------- 5. Synthwave Orchid (berry) ---------- */
+:root[data-color="berry"] {
+  --paper: #F2DDF5;
+  --paper-soft: #FAEEFC;
+  --ink: #2C0E3A;
+  --ink-muted: #573266;
+  --ink-faint: #6C457C;
+  --line: rgba(44, 14, 58, 0.18);
+  --line-strong: rgba(44, 14, 58, 0.45);
+  --accent: #A21CAF;
+  --accent-text: #861591;
+  --accent-strong: #70117A;
+  --accent-soft: rgba(162, 28, 175, 0.12);
+  --error-text: #A61B2B;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="berry"] {
+  color-scheme: dark;
+  --paper: #220B2E;
+  --paper-soft: #351547;
+  --ink: #F9ECFC;
+  --ink-muted: #D6BBE0;
+  --ink-faint: #B292BF;
+  --line: rgba(249, 236, 252, 0.2);
+  --line-strong: rgba(249, 236, 252, 0.5);
+  --accent: #F472D0;
+  --accent-text: #FF9CE4;
+  --accent-strong: #FFB0EA;
+  --accent-soft: rgba(244, 114, 208, 0.16);
+  --error-text: #FF96A4;
+  --on-accent: #220B2E;
+}
+
+/* ---------- 6. Tangerine Pop (sunset) ---------- */
+:root[data-color="sunset"] {
+  --paper: #FFDAB8;
+  --paper-soft: #FFECDB;
+  --ink: #381606;
+  --ink-muted: #633822;
+  --ink-faint: #784A32;
+  --line: rgba(56, 22, 6, 0.18);
+  --line-strong: rgba(56, 22, 6, 0.45);
+  --accent: #C2410C;
+  --accent-text: #9C3207;
+  --accent-strong: #822804;
+  --accent-soft: rgba(194, 65, 12, 0.12);
+  --error-text: #9E1919;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="sunset"] {
+  color-scheme: dark;
+  --paper: #301406;
+  --paper-soft: #47210D;
+  --ink: #FFEEE0;
+  --ink-muted: #E0C0A8;
+  --ink-faint: #BD997E;
+  --line: rgba(255, 238, 224, 0.2);
+  --line-strong: rgba(255, 238, 224, 0.5);
+  --accent: #FF8C38;
+  --accent-text: #FFA966;
+  --accent-strong: #FFBB85;
+  --accent-soft: rgba(255, 140, 56, 0.16);
+  --error-text: #FF9E9E;
+  --on-accent: #301406;
+}
+
+/* ---------- 7. Vintage Newsprint (sepia) ---------- */
 :root[data-color="sepia"] {
-  --paper: #F3EBDD;
-  --paper-soft: #E4DDD0;
-  --ink: #34241A;
-  --ink-muted: #695C51;
-  --ink-faint: #64564B;
-  --line: rgba(52, 36, 26, 0.18);
-  --line-strong: rgba(52, 36, 26, 0.45);
-  --accent: #B07D4F;
-  --accent-text: #7D5533;
-  --accent-strong: #7D5533;
-  --accent-soft: rgba(176, 125, 79, 0.12);
-  --error-text: #7D5533;
-  --on-accent: #000000;
+  --paper: #E2DED7;
+  --paper-soft: #EFECE6;
+  --ink: #171614;
+  --ink-muted: #47443F;
+  --ink-faint: #59554E;
+  --line: rgba(23, 22, 20, 0.18);
+  --line-strong: rgba(23, 22, 20, 0.45);
+  --accent: #B91C1C;
+  --accent-text: #991515;
+  --accent-strong: #7F1111;
+  --accent-soft: rgba(185, 28, 28, 0.12);
+  --error-text: #991515;
+  --on-accent: #FFFFFF;
 }
 :root[data-theme="dark"][data-color="sepia"] {
   color-scheme: dark;
-  --paper: #241A12;
-  --paper-soft: #3D332A;
-  --ink: #F5EBDC;
-  --ink-muted: #C7BDB0;
-  --ink-faint: #9D9387;
-  --line: rgba(245, 235, 220, 0.2);
-  --line-strong: rgba(245, 235, 220, 0.5);
-  --accent: #CDA06B;
-  --accent-text: #DDB98C;
-  --accent-strong: #DDB98C;
-  --accent-soft: rgba(205, 160, 107, 0.16);
-  --error-text: #DDB98C;
-  --on-accent: #000000;
+  --paper: #29241E;
+  --paper-soft: #3B352D;
+  --ink: #F4F0E8;
+  --ink-muted: #CCC5B9;
+  --ink-faint: #ABA396;
+  --line: rgba(244, 240, 232, 0.2);
+  --line-strong: rgba(244, 240, 232, 0.5);
+  --accent: #F87171;
+  --accent-text: #FCA5A5;
+  --accent-strong: #FECACA;
+  --accent-soft: rgba(248, 113, 113, 0.16);
+  --error-text: #FCA5A5;
+  --on-accent: #29241E;
 }
+
+/* ---------- 8. Noir Ink (mono) ---------- */
+:root[data-color="mono"] {
+  --paper: #FFFFFF;
+  --paper-soft: #F0F0F2;
+  --ink: #09090B;
+  --ink-muted: #45454A;
+  --ink-faint: #5E5E66;
+  --line: rgba(9, 9, 11, 0.18);
+  --line-strong: rgba(9, 9, 11, 0.45);
+  --accent: #27272A;
+  --accent-text: #18181B;
+  --accent-strong: #09090B;
+  --accent-soft: rgba(39, 39, 42, 0.12);
+  --error-text: #B91C1C;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="mono"] {
+  color-scheme: dark;
+  --paper: #09090B;
+  --paper-soft: #1C1C20;
+  --ink: #FAFAFA;
+  --ink-muted: #C4C4CC;
+  --ink-faint: #9696A0;
+  --line: rgba(250, 250, 250, 0.2);
+  --line-strong: rgba(250, 250, 250, 0.5);
+  --accent: #D4D4D8;
+  --accent-text: #E4E4E7;
+  --accent-strong: #FFFFFF;
+  --accent-soft: rgba(212, 212, 216, 0.16);
+  --error-text: #FCA5A5;
+  --on-accent: #09090B;
+}
+
+/* ---------- 9. Crimson Velvet (crimson) ---------- */
+:root[data-color="crimson"] {
+  --paper: #F7CFD9;
+  --paper-soft: #FCE6EC;
+  --ink: #380A18;
+  --ink-muted: #63283A;
+  --ink-faint: #75394B;
+  --line: rgba(56, 10, 24, 0.18);
+  --line-strong: rgba(56, 10, 24, 0.45);
+  --accent: #BE123C;
+  --accent-text: #9C0E31;
+  --accent-strong: #800A27;
+  --accent-soft: rgba(190, 18, 60, 0.12);
+  --error-text: #9C0E31;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="crimson"] {
+  color-scheme: dark;
+  --paper: #2E0914;
+  --paper-soft: #451121;
+  --ink: #FFEBF0;
+  --ink-muted: #E0B8C3;
+  --ink-faint: #BD8F9C;
+  --line: rgba(255, 235, 240, 0.2);
+  --line-strong: rgba(255, 235, 240, 0.5);
+  --accent: #FB7185;
+  --accent-text: #FDA4AF;
+  --accent-strong: #FECDD3;
+  --accent-soft: rgba(251, 113, 133, 0.16);
+  --error-text: #FDA4AF;
+  --on-accent: #2E0914;
+}
+
+/* ---------- 10. Lemon Zest (citrus) ---------- */
+:root[data-color="citrus"] {
+  --paper: #FAF3BE;
+  --paper-soft: #FDF9DC;
+  --ink: #292205;
+  --ink-muted: #574B1F;
+  --ink-faint: #695C2B;
+  --line: rgba(41, 34, 5, 0.18);
+  --line-strong: rgba(41, 34, 5, 0.45);
+  --accent: #8F6400;
+  --accent-text: #755100;
+  --accent-strong: #5E4000;
+  --accent-soft: rgba(143, 100, 0, 0.12);
+  --error-text: #A31B1B;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="citrus"] {
+  color-scheme: dark;
+  --paper: #2D2505;
+  --paper-soft: #42370B;
+  --ink: #FDF8D6;
+  --ink-muted: #DDD2A2;
+  --ink-faint: #BEB27E;
+  --line: rgba(253, 248, 214, 0.2);
+  --line-strong: rgba(253, 248, 214, 0.5);
+  --accent: #FACC15;
+  --accent-text: #FDE047;
+  --accent-strong: #FEF08A;
+  --accent-soft: rgba(250, 204, 21, 0.16);
+  --error-text: #FF9696;
+  --on-accent: #2D2505;
+}
+
+/* ---------- 11. Ultraviolet (violet) ---------- */
+:root[data-color="violet"] {
+  --paper: #D8CEFF;
+  --paper-soft: #EAE4FF;
+  --ink: #191042;
+  --ink-muted: #3E336B;
+  --ink-faint: #514580;
+  --line: rgba(25, 16, 66, 0.18);
+  --line-strong: rgba(25, 16, 66, 0.45);
+  --accent: #6D28D9;
+  --accent-text: #581FB0;
+  --accent-strong: #461790;
+  --accent-soft: rgba(109, 40, 217, 0.12);
+  --error-text: #A11A22;
+  --on-accent: #FFFFFF;
+}
+:root[data-theme="dark"][data-color="violet"] {
+  color-scheme: dark;
+  --paper: #120D40;
+  --paper-soft: #1F185E;
+  --ink: #EFEBFF;
+  --ink-muted: #C2B8EC;
+  --ink-faint: #9B90CE;
+  --line: rgba(239, 235, 255, 0.2);
+  --line-strong: rgba(239, 235, 255, 0.5);
+  --accent: #A78BFA;
+  --accent-text: #C4B5FD;
+  --accent-strong: #DDD6FE;
+  --accent-soft: rgba(167, 139, 250, 0.16);
+  --error-text: #FF949E;
+  --on-accent: #120D40;
+}
+
+/* ---------- 12. Steel Lime (slate) ---------- */
+:root[data-color="slate"] {
+  --paper: #CEDAE6;
+  --paper-soft: #E3EBF2;
+  --ink: #111820;
+  --ink-muted: #384452;
+  --ink-faint: #485564;
+  --line: rgba(17, 24, 32, 0.18);
+  --line-strong: rgba(17, 24, 32, 0.45);
+  --accent: #84CC16;
+  --accent-text: #3B5C10;
+  --accent-strong: #2E4A0B;
+  --accent-soft: rgba(132, 204, 22, 0.16);
+  --error-text: #991818;
+  --on-accent: #111820;
+}
+:root[data-theme="dark"][data-color="slate"] {
+  color-scheme: dark;
+  --paper: #202930;
+  --paper-soft: #2E3A44;
+  --ink: #ECF2F7;
+  --ink-muted: #BFCBD6;
+  --ink-faint: #9AAAB8;
+  --line: rgba(236, 242, 247, 0.2);
+  --line-strong: rgba(236, 242, 247, 0.5);
+  --accent: #BEF264;
+  --accent-text: #D9F99D;
+  --accent-strong: #ECFCCB;
+  --accent-soft: rgba(190, 242, 100, 0.16);
+  --error-text: #FF9E9E;
+  --on-accent: #111820;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body {

@@ -45,6 +45,10 @@
   max-width: 660px;
 }
 .pg-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
   margin-top: 12px;
   font-size: 13px;
   line-height: 1.7;
@@ -76,7 +80,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-left: 10px;
+  margin-left: 0;
   padding: 11px 18px;
   min-height: 44px;
   vertical-align: middle;
@@ -1051,8 +1055,8 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   flex-direction: column;
   width: 100%;
   max-width: 680px;
-  max-height: 88vh;
-  max-height: 88dvh;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   padding: 0;
   overflow: hidden;
   font-family: var(--font);
@@ -1064,11 +1068,12 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   border: 1px solid var(--line-strong);
   border-top: 4px solid var(--accent);
 }
-/* Only the body scrolls, so the close button stays pinned inside the dialog on mobile */
+/* Only the body scrolls, so the close button stays pinned inside the dialog on mobile;
+   bottom padding lives inside sticky .tut-actions so scrolled text never peeks underneath. */
 .tut-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 32px;
+  padding: 32px 32px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1250,12 +1255,12 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
 .tut-actions {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding-top: 14px;
+  padding: 14px 0 24px;
   margin-top: 4px;
   background: var(--paper);
   border-top: 1px solid var(--line);
@@ -1371,10 +1376,10 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .pg-head { padding: calc(var(--nav-h) + 32px) 0 24px; }
   .pg-title { font-size: clamp(34px, 11vw, 48px); }
   .pg-lead { font-size: 14px; }
-  .pg-guide { margin-top: 8px; font-size: 12.5px; }
+  .pg-guide { margin-top: 10px; gap: 6px 12px; font-size: 12.5px; }
   .tutorial-link,
   .tour-link { min-height: 44px; padding: 10px 0 11px; }
-  .tour-btn { margin-left: 0; margin-top: 10px; }
+  .tour-btn { margin-left: 0; margin-top: 0; }
   .pg-side {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -1427,14 +1432,14 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .tut-backdrop { padding: 10px; }
   .tut-modal {
     max-width: none;
-    max-height: 92vh;
-    max-height: 92dvh;
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
     padding: 0;
   }
-  .tut-body { padding: 22px 20px 20px; }
+  .tut-body { padding: 22px 20px 0; }
   .tut-close { top: 10px; right: 10px; }
-  .tut-modal .kicker { margin-bottom: 10px; padding-right: 46px; }
-  .tut-modal h2 { margin-bottom: 10px; padding-right: 34px; font-size: 24px; }
+  .tut-modal .kicker { margin-bottom: 10px; padding-right: 52px; }
+  .tut-modal h2 { margin-bottom: 10px; padding-right: 52px; font-size: 24px; }
   .tut-lead { margin-bottom: 16px; font-size: 13.5px; }
   .tut-steps { margin-bottom: 16px; }
   .tut-step { grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; padding: 10px 0; }
@@ -1443,11 +1448,11 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
   .tut-step p { font-size: 13px; line-height: 1.65; }
   .tut-demo { margin-bottom: 16px; padding: 12px; font-size: 12px; }
   .tut-note { margin-bottom: 16px; padding: 9px 10px 9px 12px; font-size: 12px; }
-  .tut-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tut-actions { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 0 20px; }
   .tut-actions .btn { width: 100%; justify-content: center; }
 
-  /* Guided tour: bottom sheet. !important beats JS inline top/left/width;
-     the spotlight still tracks its target. */
+  /* Guided tour: compact bottom sheet so spotlighted controls clear cleanly
+     on 360x800 phones. !important beats JS inline top/left/width. */
   .tour-tip {
     position: fixed !important;
     top: auto !important;
@@ -1456,9 +1461,19 @@ body:has(.tut-backdrop:not([hidden])) { overflow: hidden; }
     left: 12px !important;
     width: auto !important;
     max-width: none;
-    max-height: calc(100vh - 24px);
-    max-height: calc(100dvh - 24px);
+    max-height: 40vh;
+    max-height: 40dvh;
+    padding: 13px 15px;
   }
+  .tour-count { margin-bottom: 4px; font-size: 10px; }
+  #tourTitle { margin-bottom: 4px; font-size: 16px; line-height: 1.25; }
+  #tourBody { font-size: 12.5px; line-height: 1.5; }
+  .tour-actions { margin-top: 10px; gap: 6px; }
+  .tour-actions .btn { min-height: 38px; padding: 7px 12px; font-size: 11px; }
+}
+
+@media (max-width: 480px) {
+  .editor-mode { display: none; }
 }
 
 @media (max-width: 420px) {

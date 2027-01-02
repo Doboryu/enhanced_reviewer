@@ -29,7 +29,7 @@ export const TERMS = ['prelim', 'midterm', 'prefinals', 'finals'];
 export const LAST_VIEWS = ['', 'lessons', 'flashcards', 'quiz', 'lab'];
 const DEFAULT_VIEW = 'lessons';
 const MAX_LAST_VIEW_LEN = 32;
-const MAX_ARRAY_LEN = 10000; // body limit is 64kb (agent 1); this is a backstop.
+const MAX_ARRAY_LEN = 500; // body limit is 64kb (agent 1); backstop against Atlas M0 doc bloat.
 
 export class ValidationError extends Error {
   constructor(details) {

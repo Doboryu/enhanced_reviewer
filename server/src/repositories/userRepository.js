@@ -36,6 +36,10 @@ function clampPositiveInt(value, fallback, max) {
   return max ? Math.min(n, max) : n;
 }
 
+export async function countUsers() {
+  return User.countDocuments();
+}
+
 export async function create(data) {
   return User.create(data);
 }
@@ -162,6 +166,7 @@ export async function listStudents({ search, page, limit } = {}) {
 }
 
 export default {
+  countUsers,
   create,
   findByEmail,
   findByEmailForAuth,

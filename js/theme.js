@@ -67,9 +67,14 @@ function initGlassDialogs() {
             && node.getClientRects().length > 0);
       } catch (e) { return []; }
     }
-    function safeFocus(node) {
+    function safeFocus(node, opts) {
       if (node && typeof node.focus === 'function') {
-        try { node.focus(); } catch (e) { /* focus is best-effort */ }
+        try {
+          if (opts && opts.preventScroll) node.focus({ preventScroll: true });
+          else node.focus();
+        } catch (e) {
+          try { node.focus(); } catch (e2) { /* focus is best-effort */ }
+        }
       }
     }
     function applyInert(backdrop, state) {
@@ -155,6 +160,10 @@ function initGlassDialogs() {
       try {
         if (backdrop.id === 'profileModal' && profileSavedTemplate) {
           applyColorTemplate(profileSavedTemplate, { persist: false });
+          const pv = document.getElementById('templatePreview');
+          if (pv) pv.dataset.preview = profileSavedTemplate;
+          const pn = document.getElementById('previewName');
+          if (pn) pn.textContent = templateLabel(profileSavedTemplate);
         }
       } catch (e) { /* ignore */ }
       // Reset password visibility toggle back to hidden whenever the login modal closes.
@@ -186,12 +195,12 @@ function initGlassDialogs() {
           if (!visibleNow) target = null;
         }
         if (!target && isProto) {
-          try { target = document.getElementById('output') || document.getElementById('runBtn'); } catch (e) { /* ignore */ }
+          try { target = document.getElementById('runBtn') || document.getElementById('output'); } catch (e) { /* ignore */ }
         }
         if (!target) {
           try { if (backdrop.id === 'loginModal') target = document.getElementById('loginBtn'); } catch (e) { /* ignore */ }
         }
-        if (target && (!document.contains || document.contains(target))) safeFocus(target);
+        if (target && (!document.contains || document.contains(target))) safeFocus(target, { preventScroll: true });
       }
     }
     function closeOpenGlass(opts) {
@@ -293,11 +302,29 @@ function initGlassDialogs() {
 
 /* ---------- Auth UI (login form, nav state, profile modal) — guarded, runs once ---------- */
 let authUiInitialized = false;
-const COLOR_TEMPLATES = ['classic', 'ocean', 'sunset', 'mono', 'forest', 'berry', 'sky', 'sepia'];
+const COLOR_TEMPLATES = ['classic', 'sky', 'ocean', 'forest', 'berry', 'sunset', 'sepia', 'mono', 'crimson', 'citrus', 'violet', 'slate'];
+const TEMPLATE_LABELS = {
+  classic: 'Swiss Coral',
+  sky: 'Cyber Cobalt',
+  ocean: 'Lagoon Cyan',
+  forest: 'Matcha Moss',
+  berry: 'Synthwave Orchid',
+  sunset: 'Tangerine Pop',
+  sepia: 'Vintage Newsprint',
+  mono: 'Noir Ink',
+  crimson: 'Crimson Velvet',
+  citrus: 'Lemon Zest',
+  violet: 'Ultraviolet',
+  slate: 'Steel Lime',
+};
 const COLOR_TEMPLATE_KEY = 'ml-color-template';
 
 function sanitizeTemplate(value) {
   return COLOR_TEMPLATES.includes(value) ? value : 'classic';
+}
+function templateLabel(value) {
+  const key = sanitizeTemplate(value);
+  return TEMPLATE_LABELS[key] || (key.charAt(0).toUpperCase() + key.slice(1));
 }
 function getRootEl() {
   try { return (typeof document !== 'undefined' && document && document.documentElement) || null; } catch (e) { return null; }
@@ -445,7 +472,7 @@ function initAuthUI() {
         const pv = byId('templatePreview');
         if (pv) { try { pv.dataset.preview = value; } catch (e) { /* ignore */ } }
         const pn = byId('previewName');
-        if (pn) setText(pn, value.charAt(0).toUpperCase() + value.slice(1));
+        if (pn) setText(pn, templateLabel(value));
       } catch (e) { /* ignore */ }
     }
 
@@ -845,11 +872,11 @@ function initAuthUI() {
           if (typeof sw.addEventListener !== 'function') return;
           const previewOnHover = () => {
             try {
-              const pv = byId('templatePreview');
-              if (pv) pv.dataset.preview = sanitizeTemplate(sw.getAttribute('data-template'));
-              const pn = byId('previewName');
               const v = sanitizeTemplate(sw.getAttribute('data-template'));
-              if (pn) pn.textContent = v.charAt(0).toUpperCase() + v.slice(1);
+              const pv = byId('templatePreview');
+              if (pv) pv.dataset.preview = v;
+              const pn = byId('previewName');
+              if (pn) pn.textContent = templateLabel(v);
             } catch (e) { /* ignore */ }
           };
           const previewReset = () => {
@@ -857,7 +884,7 @@ function initAuthUI() {
               const pv = byId('templatePreview');
               if (pv) pv.dataset.preview = pendingTemplate;
               const pn = byId('previewName');
-              if (pn) pn.textContent = pendingTemplate.charAt(0).toUpperCase() + pendingTemplate.slice(1);
+              if (pn) pn.textContent = templateLabel(pendingTemplate);
             } catch (e) { /* ignore */ }
           };
           sw.addEventListener('mouseenter', previewOnHover);
@@ -881,8 +908,16 @@ function initAuthUI() {
         const nameEl = byId('profileName');
         const usernameEl = byId('profileUsername');
         const displayName = nameEl && typeof nameEl.value === 'string' ? nameEl.value.trim() : '';
-        const username = usernameEl && typeof usernameEl.value === 'string' ? usernameEl.value.trim() : '';
+        const username = usernameEl && typeof usernameEl.value === 'string' ? usernameEl.value.trim().toLowerCase() : '';
         setErrorText(profileError, '');
+        if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
+          setErrorText(profileError, 'Username must be 3–24 lowercase letters, numbers, or underscores.');
+          try { if (usernameEl && typeof usernameEl.focus === 'function') usernameEl.focus(); } catch (e) { /* ignore */ }
+          profileBusy = false;
+          return;
+        }
+        const payload = { displayName, colorTemplate: pendingTemplate };
+        if (username) payload.username = username;
         const origSaveText = saveBtn && typeof saveBtn.textContent === 'string' ? saveBtn.textContent : null;
         try {
           if (saveBtn) {
@@ -896,7 +931,7 @@ function initAuthUI() {
         })();
         const clearColdStart = startColdStartHint('profileStatus', statusAnchor);
         try {
-          const user = await patchMe({ displayName, username, colorTemplate: pendingTemplate });
+          const user = await patchMe(payload);
           if (user) applyAuthUser(user);
           else { profileSavedTemplate = applyColorTemplate(pendingTemplate, { persist: true }); }
           closeProfile();

@@ -202,7 +202,7 @@ export const mobile = {
             {
               "title": "Your First Dart Program",
               "body": [
-                "Dart is an open-source, general-purpose language from Google, later standardized by ECMA. It powers Flutter apps and can also target the web (through dart2js) and servers.",
+                "Dart is an open-source, general-purpose language from Google, later standardized by ECMA. It powers Flutter apps and can also target the web (compiling to JavaScript via dart compile js / dart2js) and servers.",
                 "A Dart program needs a main() entry point, each statement ends with a semicolon, and print() writes values to the terminal followed by a newline."
               ],
               "visual": {
@@ -241,7 +241,7 @@ export const mobile = {
             {
               "title": "Variables, Types & Null Safety",
               "body": [
-                "Dart is optionally typed. Core types are int, double, String, bool, List, Map, and dynamic. Variables can be declared with var (type inferred) or an explicit type.",
+                "Dart is statically typed with type inference and sound null safety. Core types are int, double, String, bool, List, Map, and dynamic. Variables can be declared with var (type inferred) or an explicit type.",
                 "final can be assigned once at runtime and const is fixed at compile time. Variables that may hold no value are nullable (for example String?) and default to null, while non-nullable variables must be initialized before use."
               ],
               "visual": {
@@ -366,16 +366,16 @@ export const mobile = {
                     "values": {
                       "a": "4",
                       "b": "—",
-                      "output": "…Enter another: "
+                      "output": "Enter another: "
                     },
-                    "note": "The second prompt follows on the same line."
+                    "note": "After you press Enter, the second prompt prints without a trailing newline."
                   },
                   {
                     "line": "int b = int.parse(stdin.readLineSync()!);",
                     "values": {
                       "a": "4",
                       "b": "6",
-                      "output": "…Enter another: "
+                      "output": "Enter another: "
                     },
                     "note": "User enters 6; parse returns int 6."
                   },
@@ -393,7 +393,7 @@ export const mobile = {
             }
           ],
           "keyPoints": [
-            "Dart is open-source and optionally typed; every program begins at main().",
+            "Dart is open-source and statically typed with type inference; every program begins at main().",
             "var infers a type; final is set once at runtime; const is a compile-time constant.",
             "print() adds a newline, while stdout.write() does not.",
             "tryParse returns null on invalid text; parse throws a FormatException.",
@@ -645,6 +645,10 @@ export const mobile = {
                 "A Map stores key-value pairs. Declare it with a map literal such as {'key': 'value'} or with the Map constructor.",
                 "Keys identify their values, so a Map suits records like a student name mapped to a score. Read and update entries with map['key']; assigning to a key adds it if missing or replaces the old value."
               ],
+              "code": {
+                "caption": "Try it — creating and updating a Map",
+                "code": "void main() {\n  final grades = <String, int>{'Ada': 95, 'Lin': 88};\n  grades['Jiro'] = 91;              // add a new key-value pair\n  grades['Lin'] = 90;               // update an existing key\n\n  for (final entry in grades.entries) {\n    print('${entry.key}: ${entry.value}');\n  }\n}"
+              },
               "visual": {
                 "type": "compare",
                 "title": "List vs Map",
@@ -723,6 +727,10 @@ export const mobile = {
                 "Functions are reusable blocks of statements. A function declares a return type, a name, and parameters, returns a value with return, and is called from other code.",
                 "Organizing a program into functions makes it readable, reusable, and easier to maintain. Dart's Random() constructor from dart:math generates random numbers, and nextInt(bound) returns a value from 0 to bound - 1 — handy for games and quick demos."
               ],
+              "code": {
+                "caption": "Try it — a typed function and Random()",
+                "code": "import 'dart:math';\n\nint add(int a, int b) {\n  return a + b;\n}\n\nvoid main() {\n  print('3 + 4 = ${add(3, 4)}');\n  final roll = Random().nextInt(6) + 1; // 1 to 6\n  print('Dice roll: $roll');\n}"
+              },
               "visual": {
                 "type": "flow",
                 "title": "How a function call works",
@@ -780,8 +788,8 @@ export const mobile = {
       "flashcards": [
         {
           "front": "What language does Flutter use?",
-          "back": "Dart — an open-source, optionally typed language from Google.",
-          "hint": "It also compiles to JavaScript for the web via dart2js."
+          "back": "Dart — an open-source, statically typed language from Google with type inference and sound null safety.",
+          "hint": "It powers Flutter apps and can also compile to JavaScript for the web."
         },
         {
           "front": "What is the entry point of a Dart program?",
@@ -807,6 +815,16 @@ export const mobile = {
           "front": "What does the ~/ operator do in Dart?",
           "back": "It divides two numbers and returns the integer quotient (7 ~/ 2 == 3).",
           "hint": "It is division with a tilde — expect a whole number, not a decimal."
+        },
+        {
+          "front": "How do int.parse() and int.tryParse() differ?",
+          "back": "int.parse() throws a FormatException on invalid text, while int.tryParse() safely returns null so you can handle bad user input without crashing.",
+          "hint": "Think about what happens if a user types 'abc' instead of '42'."
+        },
+        {
+          "front": "What does the ?? null-aware operator do in Dart?",
+          "back": "a ?? b returns a when a is not null, and falls back to b when a is null (for example name ?? 'Guest').",
+          "hint": "Use it to provide a default value for a nullable variable."
         }
       ],
       "quiz": [
@@ -864,6 +882,39 @@ export const mobile = {
           ],
           "answer": 1,
           "explain": "The for-in loop visits 4, 8, and 15. When n is 15 the condition n > 10 is true, so continue skips the addition. Only 4 + 8 = 12 is added to sum."
+        },
+        {
+          "q": "What is the key difference between final and const in Dart?",
+          "options": [
+            "final variables can be reassigned later; const cannot",
+            "const is fixed at compile time; final can be set once at runtime",
+            "final works only for numbers; const works only for Strings",
+            "There is no difference between final and const"
+          ],
+          "answer": 1,
+          "explain": "Neither can be reassigned after initialization: const requires a value known at compile time, while final can hold a value computed once at runtime."
+        },
+        {
+          "q": "What does this Dart code print?\n\nString? nickname;\nprint(nickname ?? 'Guest');",
+          "options": [
+            "null",
+            "Guest",
+            "nickname",
+            "A runtime error"
+          ],
+          "answer": 1,
+          "explain": "Nullable variables default to null. The ?? operator returns the right-hand fallback ('Guest') whenever the left-hand expression is null."
+        },
+        {
+          "q": "Why declare a collection with generics such as List<int> scores = [80, 92];?",
+          "options": [
+            "It lets the list mix integers and strings freely",
+            "It makes the list fixed-length so items cannot be added",
+            "It enforces type safety so the compiler rejects values that are not ints",
+            "It sorts the numbers automatically"
+          ],
+          "answer": 2,
+          "explain": "Generics restrict a collection to a specific element type, catching wrong-type insertions at compile time instead of failing later at runtime."
         }
       ],
       "labLessons": [
@@ -977,8 +1028,8 @@ export const mobile = {
             },
             {
               "title": "Read Input",
-              "caption": "Ask for a name and greet the user",
-              "code": "import 'dart:io';\n\nvoid main() {\n  stdout.write('Enter your name: ');\n  String? name = stdin.readLineSync();\n  print('Hello, $name!');\n}"
+              "caption": "Ask for a name and greet the user safely",
+              "code": "import 'dart:io';\n\nvoid main() {\n  stdout.write('Enter your name: ');\n  String name = stdin.readLineSync() ?? 'Guest';\n  print('Hello, $name!');\n}"
             },
             {
               "title": "If / Else",
@@ -994,6 +1045,16 @@ export const mobile = {
               "title": "While Loop",
               "caption": "Count down from 5 to 1",
               "code": "void main() {\n  int count = 5;\n\n  while (count >= 1) {\n    print('Countdown: $count');\n    count--;\n  }\n\n  print('Liftoff!');\n}"
+            },
+            {
+              "title": "Safe Input with tryParse",
+              "caption": "Parse two numbers without crashing on bad text",
+              "code": "import 'dart:io';\n\nvoid main() {\n  stdout.write('First number: ');\n  final a = int.tryParse(stdin.readLineSync() ?? '');\n  stdout.write('Second number: ');\n  final b = int.tryParse(stdin.readLineSync() ?? '');\n\n  if (a == null || b == null) {\n    print('Invalid input: please enter whole numbers.');\n    return;\n  }\n  print('Sum: ${a + b}, Average: ${(a + b) / 2}');\n}"
+            },
+            {
+              "title": "Lists, Maps & Functions",
+              "caption": "Compute an average score using a typed function",
+              "code": "double average(List<int> scores) {\n  int total = 0;\n  for (final s in scores) total += s;\n  return total / scores.length;\n}\n\nvoid main() {\n  final grades = <String, int>{'Ada': 95, 'Lin': 88, 'Jiro': 91};\n  final scores = grades.values.toList();\n  print('Students: ${grades.keys.join(', ')}');\n  print('Average: ${average(scores).toStringAsFixed(1)}');\n}"
             }
           ]
         }

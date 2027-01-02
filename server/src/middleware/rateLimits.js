@@ -8,6 +8,7 @@ const rateLimit = expressRateLimit.default ?? expressRateLimit.rateLimit;
 const libraryIpKeyGenerator = expressRateLimit.ipKeyGenerator;
 
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const HOUR_MS = 60 * 60 * 1000; // 1 hour
 const MAX_EMAIL_KEY_LENGTH = 254;
 
 export function normalizeEmailKey(value) {
@@ -131,9 +132,9 @@ function rateLimitedHandler(req, res) {
   });
 }
 
-function createLimiter({ limit, keyGenerator }) {
+function createLimiter({ limit, windowMs = WINDOW_MS, keyGenerator }) {
   return rateLimit({
-    windowMs: WINDOW_MS,
+    windowMs,
     limit,
     ...(keyGenerator ? { keyGenerator } : {}),
     standardHeaders: true,
@@ -148,6 +149,15 @@ function createLimiter({ limit, keyGenerator }) {
 
 export const apiLimiter = createLimiter({ limit: 300 });
 export const authLimiter = createLimiter({ limit: 100 });
+export const registerLimiter = createLimiter({
+  limit: 10,
+  windowMs: HOUR_MS,
+  keyGenerator: ipKeyGenerator,
+});
+export const progressWriteLimiter = createLimiter({
+  limit: 60,
+  keyGenerator: ipKeyGenerator,
+});
 export const credentialLimiter = createLimiter({
   limit: 10,
   keyGenerator: ipEmailKeyGenerator,
@@ -156,6 +166,8 @@ export const credentialLimiter = createLimiter({
 export default {
   apiLimiter,
   authLimiter,
+  registerLimiter,
+  progressWriteLimiter,
   credentialLimiter,
   ipKeyGenerator,
   ipEmailKeyGenerator,

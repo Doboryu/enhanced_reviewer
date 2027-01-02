@@ -12,12 +12,12 @@
   try {
     if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     var colorTemplate = localStorage.getItem('ml-color-template');
-    if (['classic', 'ocean', 'sunset', 'mono', 'forest', 'berry', 'sky', 'sepia'].indexOf(colorTemplate) !== -1) document.documentElement.setAttribute('data-color', colorTemplate);
+    if (['classic', 'sky', 'ocean', 'forest', 'berry', 'sunset', 'sepia', 'mono', 'crimson', 'citrus', 'violet', 'slate'].indexOf(colorTemplate) !== -1) document.documentElement.setAttribute('data-color', colorTemplate);
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=12">
-<link rel="stylesheet" href="css/base.css?v=12">
-<link rel="stylesheet" href="css/modules.css?v=12">
+<link rel="stylesheet" href="css/tokens.css?v=14">
+<link rel="stylesheet" href="css/base.css?v=14">
+<link rel="stylesheet" href="css/modules.css?v=14">
 </head>
 <body><a class="skip-link" href="#mainContent">Skip to content</a>
 
@@ -127,7 +127,7 @@
       </div>
       <div class="auth-field" id="authConfirmRow" hidden>
         <label class="auth-label" for="authConfirm">Confirm password</label>
-        <input class="auth-input" id="authConfirm" name="confirmPassword" type="password" required autocomplete="new-password">
+        <input class="auth-input" id="authConfirm" name="confirmPassword" type="password" autocomplete="new-password">
       </div>
       <label class="auth-remember" id="authRememberRow" for="authRemember"><input type="checkbox" id="authRemember" checked><span>Remember me on this device</span></label>
       <ul class="pw-checklist" id="pwChecklist" hidden>
@@ -166,14 +166,18 @@
       <fieldset class="template-picker">
         <legend class="profile-label">Color template</legend>
         <div class="template-swatches" role="group" aria-label="Color template">
-          <button type="button" class="template-swatch" data-template="classic" aria-pressed="true"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F4EDE0"></span><span class="template-chip" style="background:#14213D"></span><span class="template-chip" style="background:#FF6B5B"></span></span><span>Classic</span></button>
-          <button type="button" class="template-swatch" data-template="ocean" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#EEF4F2"></span><span class="template-chip" style="background:#123332"></span><span class="template-chip" style="background:#2A9D8F"></span></span><span>Ocean</span></button>
-          <button type="button" class="template-swatch" data-template="sunset" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FBF1E4"></span><span class="template-chip" style="background:#3B2220"></span><span class="template-chip" style="background:#E76F51"></span></span><span>Sunset</span></button>
-          <button type="button" class="template-swatch" data-template="mono" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F2F2F0"></span><span class="template-chip" style="background:#1A1A1A"></span><span class="template-chip" style="background:#525252"></span></span><span>Mono</span></button>
-          <button type="button" class="template-swatch" data-template="forest" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F0F4EC"></span><span class="template-chip" style="background:#1E3320"></span><span class="template-chip" style="background:#4C956C"></span></span><span>Forest</span></button>
-          <button type="button" class="template-swatch" data-template="berry" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F8EFF4"></span><span class="template-chip" style="background:#3A1F33"></span><span class="template-chip" style="background:#B565A7"></span></span><span>Berry</span></button>
-          <button type="button" class="template-swatch" data-template="sky" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#EDF3FA"></span><span class="template-chip" style="background:#16283F"></span><span class="template-chip" style="background:#4A90D9"></span></span><span>Sky</span></button>
-          <button type="button" class="template-swatch" data-template="sepia" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F3EBDD"></span><span class="template-chip" style="background:#34241A"></span><span class="template-chip" style="background:#B07D4F"></span></span><span>Sepia</span></button>
+          <button type="button" class="template-swatch" data-template="classic" aria-pressed="true"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F4EDE0"></span><span class="template-chip" style="background:#14213D"></span><span class="template-chip" style="background:#FF6B5B"></span></span><span class="template-label">Swiss Coral</span></button>
+          <button type="button" class="template-swatch" data-template="sky" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#DCEBFF"></span><span class="template-chip" style="background:#0B1D42"></span><span class="template-chip" style="background:#1D4ED8"></span></span><span class="template-label">Cyber Cobalt</span></button>
+          <button type="button" class="template-swatch" data-template="ocean" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#C8F2FA"></span><span class="template-chip" style="background:#062A36"></span><span class="template-chip" style="background:#007A99"></span></span><span class="template-label">Lagoon Cyan</span></button>
+          <button type="button" class="template-swatch" data-template="forest" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#DCEAC0"></span><span class="template-chip" style="background:#1D290D"></span><span class="template-chip" style="background:#4D7C0F"></span></span><span class="template-label">Matcha Moss</span></button>
+          <button type="button" class="template-swatch" data-template="berry" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F2DDF5"></span><span class="template-chip" style="background:#2C0E3A"></span><span class="template-chip" style="background:#A21CAF"></span></span><span class="template-label">Synthwave Orchid</span></button>
+          <button type="button" class="template-swatch" data-template="sunset" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FFDAB8"></span><span class="template-chip" style="background:#381606"></span><span class="template-chip" style="background:#C2410C"></span></span><span class="template-label">Tangerine Pop</span></button>
+          <button type="button" class="template-swatch" data-template="sepia" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#E2DED7"></span><span class="template-chip" style="background:#171614"></span><span class="template-chip" style="background:#B91C1C"></span></span><span class="template-label">Vintage Newsprint</span></button>
+          <button type="button" class="template-swatch" data-template="mono" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FFFFFF"></span><span class="template-chip" style="background:#09090B"></span><span class="template-chip" style="background:#27272A"></span></span><span class="template-label">Noir Ink</span></button>
+          <button type="button" class="template-swatch" data-template="crimson" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F7CFD9"></span><span class="template-chip" style="background:#380A18"></span><span class="template-chip" style="background:#BE123C"></span></span><span class="template-label">Crimson Velvet</span></button>
+          <button type="button" class="template-swatch" data-template="citrus" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FAF3BE"></span><span class="template-chip" style="background:#292205"></span><span class="template-chip" style="background:#8F6400"></span></span><span class="template-label">Lemon Zest</span></button>
+          <button type="button" class="template-swatch" data-template="violet" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#D8CEFF"></span><span class="template-chip" style="background:#191042"></span><span class="template-chip" style="background:#6D28D9"></span></span><span class="template-label">Ultraviolet</span></button>
+          <button type="button" class="template-swatch" data-template="slate" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#CEDAE6"></span><span class="template-chip" style="background:#111820"></span><span class="template-chip" style="background:#84CC16"></span></span><span class="template-label">Steel Lime</span></button>
         </div>
       </fieldset>
         </div>
@@ -187,7 +191,7 @@
             <div class="preview-btn">Sample button</div>
             <div class="preview-card"><div class="preview-bar" style="width:60%"></div><div class="preview-bar" style="width:42%"></div></div>
           </div>
-          <p class="preview-name" id="previewName">Classic</p>
+          <p class="preview-name" id="previewName">Swiss Coral</p>
         </div>
       </div>
       <p id="profileError" class="profile-error" role="alert" hidden></p>
@@ -199,6 +203,6 @@
   </div>
 </div>
 
-<script type="module" src="js/modules.js?v=12"></script>
+<script type="module" src="js/modules.js?v=14"></script>
 </body>
 </html>

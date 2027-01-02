@@ -3,6 +3,20 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
+export const COLOR_TEMPLATES = [
+  'classic',
+  'sky',
+  'ocean',
+  'forest',
+  'berry',
+  'sunset',
+  'sepia',
+  'mono',
+  'crimson',
+  'citrus',
+  'violet',
+  'slate',
+];
 
 export const userSchema = new Schema(
   {
@@ -47,7 +61,7 @@ export const userSchema = new Schema(
     },
     colorTemplate: {
       type: String,
-      enum: ['classic', 'ocean', 'sunset', 'mono', 'forest', 'berry', 'sky', 'sepia'],
+      enum: COLOR_TEMPLATES,
       default: 'classic',
     },
     refreshTokenHash: {

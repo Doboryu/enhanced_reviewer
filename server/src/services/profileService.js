@@ -11,7 +11,20 @@
 //   listAll()/findAll()/listUsers() -> user[]   (used by adminService)
 
 export const USERNAME_REGEX = /^[a-z0-9_]{3,24}$/;
-export const COLOR_TEMPLATES = ['classic', 'ocean', 'sunset', 'mono', 'forest', 'berry', 'sky', 'sepia'];
+export const COLOR_TEMPLATES = [
+  'classic',
+  'sky',
+  'ocean',
+  'forest',
+  'berry',
+  'sunset',
+  'sepia',
+  'mono',
+  'crimson',
+  'citrus',
+  'violet',
+  'slate',
+];
 const PATCHABLE_FIELDS = ['displayName', 'username', 'colorTemplate'];
 
 /** Error carrying both .status and .statusCode (agent 1's errorHandler may read either). */

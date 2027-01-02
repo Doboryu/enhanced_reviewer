@@ -424,3 +424,40 @@ test('authController.register forwards displayName to authService and surfaces 4
   assert.equal(badRes.statusCode, 400);
   assert.equal(badRes.body.error.code, 'INVALID_DISPLAY_NAME');
 });
+
+test('MAX_USERS safety cap: returns 503 REGISTRATION_CLOSED when reached; existing Google login still allowed; 0 disables cap', async () => {
+  const repo = makeFakeRepo();
+  repo.countUsers = async () => repo.users.size;
+  const service = createAuthService({ userRepo: repo, secret: SECRET, bcryptRounds: 4, maxUsers: 2 });
+
+  await service.register('u1@example.com', 'Password123!');
+  await service.register('u2@example.com', 'Password123!');
+
+  // 3rd registration is rejected with 503 REGISTRATION_CLOSED
+  await assert.rejects(
+    service.register('u3@example.com', 'Password123!'),
+    (err) => err instanceof AuthError && err.status === 503 && err.code === 'REGISTRATION_CLOSED',
+  );
+
+  // Controller surfaces 503 REGISTRATION_CLOSED cleanly
+  const controller = createAuthController({ authService: service });
+  const res = mockRes();
+  await controller.register({ body: { email: 'u3@example.com', password: 'Password123!' } }, res);
+  assert.equal(res.statusCode, 503);
+  assert.equal(res.body.error.code, 'REGISTRATION_CLOSED');
+
+  // New Google user is also capped when at limit
+  await assert.rejects(
+    service.findOrCreateForGoogle({ googleId: 'g-new', email: 'newg@example.com', displayName: 'New' }),
+    (err) => err instanceof AuthError && err.status === 503 && err.code === 'REGISTRATION_CLOSED',
+  );
+
+  // Existing user linking/signing in via Google is still allowed
+  const linked = await service.findOrCreateForGoogle({ googleId: 'g-u1', email: 'u1@example.com', displayName: 'U1' });
+  assert.equal(linked.email, 'u1@example.com');
+
+  // maxUsers: 0 disables the cap
+  const uncapped = createAuthService({ userRepo: repo, secret: SECRET, bcryptRounds: 4, maxUsers: 0 });
+  const u3 = await uncapped.register('u3@example.com', 'Password123!');
+  assert.equal(u3.user.email, 'u3@example.com');
+});

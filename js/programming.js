@@ -1707,7 +1707,8 @@ const TOUR_STEPS = [
   { selector: '.nav-links', title: 'Move between pages', body: 'These links jump to Home, Modules (your lessons), and Programming — this page. You are here now.' },
   { selector: '#hamburger', title: 'Menu', body: 'On small screens, open this menu to move between Home, Modules, and Programming.' },
   { selector: '#themeToggle', title: 'Light or dark?', body: 'Switch the page between light and dark colours. Your choice is remembered on this device.' },
-  { selector: '#loginBtn', title: 'Log in — coming soon', body: 'Coming soon — accounts will save your progress anywhere, so you can pick up where you left off on any device.' },
+  { selector: '#loginBtn', title: 'Save your progress', body: 'Sign in or create an account with email and password to sync your learning progress and customize your profile and color theme across devices.' },
+  { selector: '#navUser', title: 'Your profile & theme', body: 'Open your profile anytime to update your display name, switch color templates, or log out — your learning progress syncs automatically.' },
   { selector: '.lang-tabs', title: 'Pick a language', body: 'Choose Dart, Python, Java, or C++. The starter code and the examples change to match your pick.' },
   { selector: '#exampleRow', title: 'Try an example — or Reset', body: 'Examples load ready-made code into the editor. Some examples need input — when you run them, the program will ask you questions. Reset code, in this row, restores the starter code.' },
   { selector: '.code-editor', title: 'Write your code here', body: 'Type or edit your program here. This is the code that runs when you press Run.' },
@@ -1774,16 +1775,71 @@ function tourScrollBehavior() {
   return reduced ? 'auto' : 'auto';
 }
 
+function isFixedTourTarget(el) {
+  if (!el) return false;
+  try {
+    if (typeof el.closest === 'function' && el.closest('#nav, .nav')) return true;
+    return window.getComputedStyle(el).position === 'fixed';
+  } catch (err) {
+    return false;
+  }
+}
+
+function scrollTourTargetIntoView(el) {
+  if (!el || isFixedTourTarget(el)) return;
+  try {
+    const rect = el.getBoundingClientRect();
+    const vpH = window.innerHeight || document.documentElement.clientHeight || 0;
+    const navEl = document.getElementById('nav');
+    const navH = navEl ? navEl.getBoundingClientRect().height : 64;
+    const pad = 4;
+    const gap = 12;
+    const margin = 12;
+    const safeTop = navH + pad + 12;
+    const isBottomSheet = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+
+    let safeBottom = vpH - pad - 16;
+    let tipH = 210;
+    if (tourTip) {
+      const tipRect = tourTip.getBoundingClientRect();
+      tipH = tipRect.height || tourTip.offsetHeight || 210;
+      if (isBottomSheet) {
+        const tipTop = tipRect.height > 0 && tipRect.top > 0 ? tipRect.top : (vpH - tipH - margin);
+        safeBottom = Math.max(safeTop + 60, tipTop - pad - gap);
+      }
+    }
+
+    if (isBottomSheet) {
+      if (rect.top < safeTop || rect.bottom + pad > safeBottom) {
+        const avail = Math.max(0, safeBottom - safeTop);
+        const extra = rect.height < avail ? Math.min(20, Math.floor((avail - rect.height) / 2)) : 0;
+        const targetTop = Math.max(safeTop, safeTop + extra);
+        const nextY = Math.max(0, window.scrollY + rect.top - targetTop);
+        window.scrollTo({ top: nextY, behavior: tourScrollBehavior() });
+      }
+      return;
+    }
+
+    const fitsBelow = rect.bottom + pad + gap + tipH <= vpH - margin;
+    const fitsAbove = rect.top - pad - gap - tipH >= margin;
+    if (rect.top < safeTop || rect.bottom + pad > safeBottom || (!fitsBelow && !fitsAbove)) {
+      const targetTop = safeTop;
+      const nextY = Math.max(0, window.scrollY + rect.top - targetTop);
+      window.scrollTo({ top: nextY, behavior: tourScrollBehavior() });
+    }
+  } catch (err) {
+    try { el.scrollIntoView({ block: 'start', behavior: tourScrollBehavior() }); } catch (e) { /* best-effort */ }
+  }
+}
+
 function positionTour() {
   if (!tourActive || !tourOverlay || !tourSpot || !tourTip) return;
   const step = tourVisibleSteps[tourIndex];
   if (!step || !document.contains(step.el)) return;
   const rect = step.el.getBoundingClientRect();
   const pad = 4;
-  tourSpot.style.left = (rect.left - pad) + 'px';
-  tourSpot.style.top = (rect.top - pad) + 'px';
-  tourSpot.style.width = (rect.width + pad * 2) + 'px';
-  tourSpot.style.height = (rect.height + pad * 2) + 'px';
+  const spotTop = rect.top - pad;
+  let spotHeight = rect.height + pad * 2;
 
   // Positioning decision: at ≤640px JS clears inline top/left/right so the
   // CSS bottom-sheet rule (left/right:12px; bottom:12px; top:auto) wins —
@@ -1794,6 +1850,17 @@ function positionTour() {
     tourTip.style.left = '';
     tourTip.style.right = '';
     tourTip.style.bottom = '';
+    const tipRect = tourTip.getBoundingClientRect();
+    if (tipRect.height > 0 && tipRect.top > 0) {
+      const maxSpotBottom = tipRect.top - 4;
+      if (spotTop + spotHeight > maxSpotBottom && maxSpotBottom - spotTop >= 24) {
+        spotHeight = maxSpotBottom - spotTop;
+      }
+    }
+    tourSpot.style.left = (rect.left - pad) + 'px';
+    tourSpot.style.top = spotTop + 'px';
+    tourSpot.style.width = (rect.width + pad * 2) + 'px';
+    tourSpot.style.height = spotHeight + 'px';
     return;
   }
 
@@ -1811,18 +1878,33 @@ function positionTour() {
 
   const belowTop = rect.bottom + pad + gap;
   const aboveTop = rect.top - pad - gap - tipH;
+  const rightLeft = rect.right + pad + gap;
+  const leftSideLeft = rect.left - pad - gap - tipW;
+  const maxTop = vpH - tipH - margin;
+  const clampTop = (v) => (maxTop < margin ? margin : Math.max(margin, Math.min(v, maxTop)));
+
   let top;
-  if (belowTop + tipH <= vpH - margin) top = belowTop;
-  else if (aboveTop >= margin) top = aboveTop;
-  else {
-    // Neither side fully fits: pick the roomier side, then clamp.
+  if (belowTop + tipH <= vpH - margin) {
+    top = belowTop;
+  } else if (aboveTop >= margin) {
+    top = aboveTop;
+  } else if (rightLeft + tipW <= vpW - margin) {
+    left = rightLeft;
+    top = clampTop(rect.top);
+  } else if (leftSideLeft >= margin) {
+    left = leftSideLeft;
+    top = clampTop(rect.top);
+  } else {
+    // Neither vertical nor horizontal side fully fits: pick the roomier vertical side, then clamp.
     const belowSpace = vpH - margin - belowTop;
     const aboveSpace = aboveTop + tipH - margin;
-    top = belowSpace >= aboveSpace ? belowTop : aboveTop;
+    top = clampTop(belowSpace >= aboveSpace ? belowTop : aboveTop);
   }
-  const maxTop = vpH - tipH - margin;
-  if (maxTop < margin) top = margin;
-  else top = Math.max(margin, Math.min(top, maxTop));
+
+  tourSpot.style.left = (rect.left - pad) + 'px';
+  tourSpot.style.top = spotTop + 'px';
+  tourSpot.style.width = (rect.width + pad * 2) + 'px';
+  tourSpot.style.height = spotHeight + 'px';
 
   tourTip.style.right = '';
   tourTip.style.bottom = '';
@@ -1848,11 +1930,7 @@ function showTourStep(index) {
   if (tourBackBtn) tourBackBtn.disabled = index === 0;
   if (tourNextBtn) tourNextBtn.textContent = index === tourVisibleSteps.length - 1 ? 'Done' : 'Next';
 
-  try {
-    step.el.scrollIntoView({ block: 'nearest', behavior: tourScrollBehavior() });
-  } catch (err) {
-    try { step.el.scrollIntoView(); } catch (e) { /* scrolling is best-effort */ }
-  }
+  scrollTourTargetIntoView(step.el);
   positionTour();
   focusTourNext();
   // Re-measure next frame in case scrolling/layout settled asynchronously.

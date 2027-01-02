@@ -31,7 +31,7 @@ export const java = {
               ],
               "code": {
                 "caption": "Try it — your first Java class",
-                "code": "class Car {\n    String brand;\n    void startEngine() {\n        System.out.println(\"Engine started!\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Car myCar = new Car();    // object (instance of Car)\n        myCar.brand = \"Toyota\";  // set an attribute\n        myCar.startEngine();      // call a method -> Engine started!\n    }\n}"
+                "code": "class Car {\n    String brand;\n    void startEngine() {\n        System.out.println(brand + \" engine started!\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Car myCar = new Car();    // object (instance of Car)\n        myCar.brand = \"Toyota\";  // set an attribute\n        myCar.startEngine();      // call a method -> Toyota engine started!\n    }\n}"
               },
               "visual": {
                 "type": "cards",
@@ -274,7 +274,7 @@ export const java = {
               ],
               "code": {
                 "caption": "Try it — loops, continue, and do-while",
-                "code": "public class LoopDemo {\n    public static void main(String[] args) {\n        // continue skips 3\n        for (int i = 1; i <= 5; i++) {\n            if (i == 3) continue;\n            System.out.print(i + \" \");            // 1 2 4 5\n        }\n        System.out.println();\n\n        // do-while runs its body before checking\n        int n = 0;\n        do {\n            n++;\n        } while (n < 0);\n        System.out.println(\"n = \" + n);           // n = 1\n\n        // enhanced for-each walks every element\n        int[] scores = {90, 85, 78};\n        int total = 0;\n        for (int s : scores) {\n            total += s;\n        }\n        System.out.println(\"total = \" + total);     // total = 253\n    }\n}"
+                "code": "public class Main {\n    public static void main(String[] args) {\n        // continue skips 3\n        for (int i = 1; i <= 5; i++) {\n            if (i == 3) continue;\n            System.out.print(i + \" \");            // 1 2 4 5\n        }\n        System.out.println();\n\n        // do-while runs its body before checking\n        int n = 0;\n        do {\n            n++;\n        } while (n < 0);\n        System.out.println(\"n = \" + n);           // n = 1\n\n        // enhanced for-each walks every element\n        int[] scores = {90, 85, 78};\n        int total = 0;\n        for (int s : scores) {\n            total += s;\n        }\n        System.out.println(\"total = \" + total);     // total = 253\n    }\n}"
               },
               "visual": {
                 "type": "trace",
@@ -397,6 +397,10 @@ export const java = {
                 "An array stores a fixed-size collection of elements of the same type, accessed by an index that starts at 0. Its size is the field length (scores.length, with no parentheses), so the last valid index is length - 1; going outside that range throws ArrayIndexOutOfBoundsException.",
                 "Two-dimensional arrays are arrays of arrays arranged as rows and columns, so grid[row][col] selects the element at that row and column."
               ],
+              "code": {
+                "caption": "Try it — 1D and 2D arrays",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int[] scores = {90, 85, 78};\n        System.out.println(\"Length: \" + scores.length); // 3\n        System.out.println(\"Last: \" + scores[scores.length - 1]); // 78\n\n        int[][] grid = {{1, 2, 3}, {4, 5, 6}};\n        System.out.println(\"grid[1][2] = \" + grid[1][2]); // 6\n    }\n}"
+              },
               "visual": {
                 "type": "trace",
                 "title": "Tracing array indices",
@@ -450,7 +454,7 @@ export const java = {
               ],
               "code": {
                 "caption": "Try it — String methods return new Strings",
-                "code": "String name = \"Java Programming\";\nSystem.out.println(name.length());        // 16\nSystem.out.println(name.toUpperCase());   // JAVA PROGRAMMING\nSystem.out.println(name.substring(5));    // Programming\nString upper = name.toUpperCase();        // original name is unchanged\nSystem.out.println(name);                 // Java Programming"
+                "code": "public class Main {\n    public static void main(String[] args) {\n        String name = \"Java Programming\";\n        System.out.println(name.length());        // 16\n        System.out.println(name.toUpperCase());   // JAVA PROGRAMMING\n        System.out.println(name.substring(5));    // Programming\n        String upper = name.toUpperCase();        // original name is unchanged\n        System.out.println(name);                 // Java Programming\n        System.out.println(upper.equals(\"JAVA PROGRAMMING\")); // true\n    }\n}"
               },
               "visual": {
                 "type": "compare",
@@ -485,7 +489,7 @@ export const java = {
               ],
               "code": {
                 "caption": "Try it — StringBuffer, parseInt, and autoboxing",
-                "code": "StringBuffer sb = new StringBuffer(\"Hello\");\nsb.append(\" World\");\nSystem.out.println(sb);             // Hello World\nSystem.out.println(sb.reverse());   // dlroW olleH\n\nint num = Integer.parseInt(\"42\");   // text -> primitive int\nSystem.out.println(num + 1);        // 43\n\nInteger boxed = 10;                 // autoboxing: int -> Integer\nint unboxed = boxed;                // unboxing: Integer -> int\nSystem.out.println(boxed + unboxed); // 20"
+                "code": "public class Main {\n    public static void main(String[] args) {\n        StringBuffer sb = new StringBuffer(\"Hello\");\n        sb.append(\" World\");\n        System.out.println(sb);              // Hello World\n        System.out.println(sb.reverse());    // dlroW olleH\n\n        int num = Integer.parseInt(\"42\");    // text -> primitive int\n        System.out.println(num + 1);         // 43\n\n        Integer boxed = 10;                  // autoboxing: int -> Integer\n        int unboxed = boxed;                 // unboxing: Integer -> int\n        System.out.println(boxed + unboxed); // 20\n    }\n}"
               },
               "visual": {
                 "type": "sort",
@@ -537,7 +541,7 @@ export const java = {
               ],
               "code": {
                 "caption": "Try it — reading a full line after nextInt()",
-                "code": "import java.util.Scanner;\n\npublic class InputDemo {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        System.out.print(\"Enter your age: \");\n        int age = sc.nextInt();\n        sc.nextLine();               // consume the leftover newline\n        System.out.print(\"Enter your name: \");\n        String user = sc.nextLine(); // read the whole line\n        System.out.println(\"Hello, \" + user + \" (\" + age + \")!\");\n        sc.close();\n    }\n}"
+                "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        System.out.print(\"Enter your age: \");\n        int age = sc.nextInt();\n        sc.nextLine();               // consume the leftover newline\n        System.out.print(\"Enter your name: \");\n        String user = sc.nextLine(); // read the whole line\n        System.out.println(\"Hello, \" + user + \" (\" + age + \")!\");\n        sc.close();\n    }\n}"
               },
               "visual": {
                 "type": "order",
@@ -604,6 +608,21 @@ export const java = {
           "front": "What are autoboxing and unboxing?",
           "back": "Autoboxing automatically converts a primitive to its wrapper class (int → Integer); unboxing converts a wrapper back to a primitive.",
           "hint": "Picture a wrapper class as a box around a primitive value."
+        },
+        {
+          "front": "Why use .equals() instead of == to compare Java Strings?",
+          "back": "equals() compares the actual character content of two Strings, whereas == checks whether two references point to the exact same object in memory.",
+          "hint": "Remember that String is a reference type, not a primitive."
+        },
+        {
+          "front": "Why call an extra sc.nextLine() after sc.nextInt() in Scanner?",
+          "back": "nextInt() reads only the number and leaves the trailing newline in the buffer; an extra nextLine() consumes that leftover newline so the next full-line read is not empty.",
+          "hint": "Think about what key you press right after typing a number."
+        },
+        {
+          "front": "How do break and continue differ inside a loop?",
+          "back": "break exits the loop immediately; continue skips the rest of the current iteration and moves on to the next one.",
+          "hint": "One leaves the loop completely, the other only skips one pass."
         }
       ],
       "quiz": [
@@ -661,6 +680,39 @@ export const java = {
           ],
           "answer": 1,
           "explain": "The enhanced for loop adds each element to sum: 4 + 7 + 2 = 13, which is then printed."
+        },
+        {
+          "q": "How should you check whether two Java String variables a and b contain the same text?",
+          "options": [
+            "a == b",
+            "a.equals(b)",
+            "a.compare(b)",
+            "String.same(a, b)"
+          ],
+          "answer": 1,
+          "explain": "a.equals(b) compares the character contents of the two Strings. Using == compares object references, which can be false even for identical text."
+        },
+        {
+          "q": "How do you get the number of elements in an int[] array named scores?",
+          "options": [
+            "scores.length()",
+            "scores.size()",
+            "scores.length",
+            "len(scores)"
+          ],
+          "answer": 2,
+          "explain": "For Java arrays, length is a field (scores.length, with no parentheses). Strings use length(), and collections use size()."
+        },
+        {
+          "q": "Why might sc.nextLine() return an empty String right after sc.nextInt()?",
+          "options": [
+            "Scanner can only read one value per program",
+            "nextInt() leaves the Enter newline in the input buffer, which nextLine() immediately reads",
+            "nextLine() only reads numbers",
+            "Java clears the String when the Scanner is open"
+          ],
+          "answer": 1,
+          "explain": "nextInt() stops before the newline character; calling an extra sc.nextLine() clears that leftover newline before reading the user's text line."
         }
       ],
       "labLessons": [
@@ -672,7 +724,7 @@ export const java = {
           "materials": [
             "A Windows, macOS, or Linux computer (64-bit) with internet access",
             "An LTS JDK download such as JDK 21 from Eclipse Temurin (adoptium.net) or Oracle (oracle.com/java/technologies/downloads)",
-            "Apache NetBeans IDE installer from netbeans.apache.org/download (version 17 or newer)",
+            "Apache NetBeans IDE installer from netbeans.apache.org/download (latest release, version 21 or newer)",
             "A terminal, Command Prompt, or PowerShell window"
           ],
           "steps": [
@@ -720,7 +772,7 @@ export const java = {
             "In Apache NetBeans choose File → New Project → Java with Ant → Java Application (or Java with Maven), name it EncapsulationLab, and finish the wizard.",
             "Add a Student class (right-click the project's source package → New → Java Class) in Student.java with private fields: String name and int age.",
             "Add public getters and setters (getName, setName, getAge, setAge). In setAge(int age), accept only ages from 1 to 120; otherwise print an error message and keep the old value.",
-            "Add a displayInfo() method that prints the name and age, then in the project's Main class (or a second, non-public class Main with public static void main(String[] args) in the same file) create a Student with new Student(), call the setters (include one invalid age to test validation), and call displayInfo().",
+            "Add a displayInfo() method that prints the name and age, then in the project's Main class (with public static void main(String[] args)) create a Student with new Student(), call the setters (including one invalid age to test validation), and call displayInfo().",
             "Press F6 (or click Run Project) in NetBeans, fix any errors shown in the Output window, and note that building the project produces Student.class and Main.class.",
             "Confirm in the Output window that the invalid age was rejected and the object's data stayed intact, and note in two or three sentences how private fields and setters protect the data."
           ],
@@ -772,12 +824,12 @@ export const java = {
             {
               "title": "Read Input",
               "caption": "Ask for a name and greet the user",
-              "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner input = new Scanner(System.in);\n\n        System.out.print(\"Enter your name: \");\n        String name = input.nextLine();\n        System.out.println(\"Hello, \" + name + \"!\");\n    }\n}"
+              "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner input = new Scanner(System.in);\n\n        System.out.print(\"Enter your name: \");\n        String name = input.nextLine();\n        System.out.println(\"Hello, \" + name + \"!\");\n        input.close();\n    }\n}"
             },
             {
               "title": "If / Else",
               "caption": "Check whether a number is positive, negative, or zero",
-              "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner input = new Scanner(System.in);\n\n        System.out.print(\"Enter a number: \");\n        int number = input.nextInt();\n\n        if (number > 0) {\n            System.out.println(number + \" is positive.\");\n        } else if (number < 0) {\n            System.out.println(number + \" is negative.\");\n        } else {\n            System.out.println(\"The number is zero.\");\n        }\n    }\n}"
+              "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner input = new Scanner(System.in);\n\n        System.out.print(\"Enter a number: \");\n        int number = input.nextInt();\n\n        if (number > 0) {\n            System.out.println(number + \" is positive.\");\n        } else if (number < 0) {\n            System.out.println(number + \" is negative.\");\n        } else {\n            System.out.println(\"The number is zero.\");\n        }\n        input.close();\n    }\n}"
             },
             {
               "title": "For Loop",
@@ -788,6 +840,16 @@ export const java = {
               "title": "While Loop",
               "caption": "Count down from 5 to 1",
               "code": "public class Main {\n    public static void main(String[] args) {\n        int count = 5;\n\n        while (count >= 1) {\n            System.out.println(\"Countdown: \" + count);\n            count--;\n        }\n\n        System.out.println(\"Liftoff!\");\n    }\n}"
+            },
+            {
+              "title": "Arrays & For-Each Loop",
+              "caption": "Sum an int array and compute its average",
+              "code": "public class Main {\n    public static void main(String[] args) {\n        int[] scores = {90, 85, 78, 92};\n        int total = 0;\n\n        for (int score : scores) {\n            total += score;\n        }\n\n        double average = (double) total / scores.length;\n        System.out.println(\"Total: \" + total);\n        System.out.println(\"Average: \" + average);\n    }\n}"
+            },
+            {
+              "title": "Class & Encapsulation",
+              "caption": "Private fields with validated setters and getters",
+              "code": "class Student {\n    private String name;\n    private int age;\n\n    public String getName() { return name; }\n    public void setName(String name) { this.name = name; }\n\n    public int getAge() { return age; }\n    public void setAge(int age) {\n        if (age >= 1 && age <= 120) {\n            this.age = age;\n        } else {\n            System.out.println(\"Invalid age: \" + age);\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Student s = new Student();\n        s.setName(\"Ana\");\n        s.setAge(20);\n        s.setAge(-5); // rejected\n        System.out.println(s.getName() + \" (\" + s.getAge() + \")\");\n    }\n}"
             }
           ]
         }

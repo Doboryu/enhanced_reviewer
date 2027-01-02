@@ -31,6 +31,14 @@ export const USER_REPO_INTERFACE = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-z0-9_]{3,24}$/;
+export const DEFAULT_MAX_USERS = 2000;
+
+export function resolveMaxUsers(raw) {
+  if (raw === undefined || raw === null || raw === '') return DEFAULT_MAX_USERS;
+  const n = Number(raw);
+  if (Number.isFinite(n) && n >= 0) return Math.trunc(n);
+  return DEFAULT_MAX_USERS;
+}
 
 function pickMethod(raw, names) {
   for (const name of names) {
@@ -61,6 +69,7 @@ export function normalizeUserRepo(rawInput) {
   const findByUsername = pickMethod(raw, ['findByUsername', 'getByUsername', 'findOneByUsername']);
   const findByGoogleId = pickMethod(raw, ['findByGoogleId', 'getByGoogleId', 'findOneByGoogleId']);
   const create = pickMethod(raw, ['create', 'createUser', 'insert', 'add']);
+  const countUsers = pickMethod(raw, ['countUsers', 'count', 'countDocuments']);
   const updateById = pickMethod(raw, ['updateById', 'updateFields', 'update', 'updateUser', 'findByIdAndUpdate']);
   const setRefresh = pickMethod(raw, ['setRefreshTokenHash', 'updateRefreshTokenHash', 'setRefreshHash']);
   const clearRefresh = pickMethod(raw, ['clearRefreshTokenHash', 'clearRefreshHash']);
@@ -91,6 +100,7 @@ export function normalizeUserRepo(rawInput) {
     async create(data) {
       return create(data);
     },
+    countUsers: countUsers ? async () => Number(await countUsers()) : null,
     async updateById(id, patch) {
       if (!updateById) throw new Error('userRepo has no updateById/updateFields/update method');
       return (await updateById(id, patch)) ?? null;
@@ -163,11 +173,20 @@ export function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
 
-export function createAuthService({ userRepo, secret, bcryptRounds = 12 } = {}) {
+export function createAuthService({ userRepo, secret, bcryptRounds = 12, maxUsers } = {}) {
   if (!userRepo) {
     throw new Error('createAuthService requires { userRepo } — see USER_REPO_INTERFACE');
   }
   const repo = normalizeUserRepo(userRepo);
+
+  async function assertRegistrationOpen() {
+    const cap = resolveMaxUsers(maxUsers !== undefined ? maxUsers : process.env.MAX_USERS);
+    if (cap <= 0 || !repo.countUsers) return;
+    const total = await repo.countUsers();
+    if (total >= cap) {
+      throw new AuthError('Registration is currently closed', 503, 'REGISTRATION_CLOSED');
+    }
+  }
 
   let dummyHashPromise = null;
   const dummyHash = () => {
@@ -249,6 +268,7 @@ function validateCredentials(email, password) {
     if (await repo.findByEmail(normalized)) {
       throw new AuthError('An account with this email already exists', 409, 'EMAIL_TAKEN');
     }
+    await assertRegistrationOpen();
     const passwordHash = await bcrypt.hash(password, bcryptRounds);
     const user = await createWithUniqueUsername(async () => ({
       email: normalized,
@@ -322,6 +342,7 @@ function validateCredentials(email, password) {
       }
       return byEmail;
     }
+    await assertRegistrationOpen();
     const name = typeof displayName === 'string' ? displayName.trim().slice(0, 60) || null : null;
     return createWithUniqueUsername(async () => ({
       email: normalized,

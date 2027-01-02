@@ -139,6 +139,15 @@ function renderSubjects() {
 }
 
 /* ---------- Hero CTA ---------- */
+function hasLabForTerm(subject, termKey) {
+  if (!subject || typeof subject !== 'object') return false;
+  const fmt = typeof subject.format === 'string' ? subject.format.toUpperCase() : '';
+  if (fmt.includes('LAB')) return true;
+  const term = subject.terms && subject.terms[termKey];
+  if (!term || typeof term !== 'object') return false;
+  return Number(term.labSteps) > 0 || (Array.isArray(term.labLessons) && term.labLessons.length > 0);
+}
+
 function getSafeContinueTarget() {
   let target = null;
   try {
@@ -156,8 +165,15 @@ function getSafeContinueTarget() {
   const termValid = TERMS.some((term) => term.key === target.term);
   if (!termValid) return null;
 
-  const viewValid = ['lessons', 'flashcards', 'quiz', 'lab'].includes(target.view) ? target.view : 'lessons';
-  return { subject, termKey: target.term, view: viewValid };
+  let resolvedTerm = target.term;
+  if (subject.terms && !subject.terms[resolvedTerm]) {
+    const firstAvail = TERMS.find((term) => Boolean(subject.terms[term.key]));
+    if (firstAvail) resolvedTerm = firstAvail.key;
+  }
+
+  let viewValid = ['lessons', 'flashcards', 'quiz', 'lab'].includes(target.view) ? target.view : 'lessons';
+  if (viewValid === 'lab' && !hasLabForTerm(subject, resolvedTerm)) viewValid = 'lessons';
+  return { subject, termKey: resolvedTerm, view: viewValid };
 }
 
 function defaultCtaNote() {
@@ -234,6 +250,12 @@ function personalSummaryText(level, tips) {
     );
     const focusName = focus ? focus.name || focus.id : tips.focusSubjectId;
     const pct = focus ? safeSummary(focus).overallPct : 0;
+    if (pct >= 100) {
+      return (
+        'You\u2019ve completed ' + focusName + ' (100%). ' +
+        'Revisit flashcards or a quiz to stay sharp, or start another subject below.'
+      );
+    }
     const startedText =
       'You\u2019ve started ' + startedCount + ' ' + (startedCount === 1 ? 'subject' : 'subjects') +
       '. ' + focusName + ' needs the most attention (' + pct + '% complete) \u2014 continue there first.';
@@ -253,7 +275,7 @@ function personalSummaryText(level, tips) {
 
 function buildSuggestionCard(tip) {
   if (!tip || typeof tip !== 'object') return null;
-  if (typeof tip.href !== 'string' || !tip.href) return null;
+  if (typeof tip.href !== 'string' || !tip.href || /^[a-z][a-z0-9+.-]*:/i.test(tip.href.trim())) return null;
   if (typeof tip.subjectId !== 'string' || !tip.subjectId) return null;
 
   const subject = (Array.isArray(SUBJECTS) ? SUBJECTS : []).find(
@@ -337,18 +359,28 @@ levelButtons.forEach((btn) => {
   });
 });
 
+function refreshHomeView() {
+  try {
+    renderSubjects();
+    renderPersonal(readLevel());
+    setupCta();
+  } catch (err) { /* keep last rendered summaries */ }
+}
+
 renderPersonal(readLevel());
 renderSubjects();
 setupCta();
 
-/* Progress sync: merge server progress, then refresh summaries. */
+/* Progress sync, bfcache restore, and cross-tab updates: keep summaries fresh. */
 try {
-  window.addEventListener('ml-progress-synced', () => {
-    try {
-      renderSubjects();
-      renderPersonal(readLevel());
-      setupCta();
-    } catch (err) { /* keep last rendered summaries */ }
+  window.addEventListener('ml-progress-synced', refreshHomeView);
+  window.addEventListener('pageshow', (event) => {
+    if (event && event.persisted) refreshHomeView();
+  });
+  window.addEventListener('storage', (event) => {
+    if (!event || event.key === null || event.key === 'ml-progress-v1' || event.key === LEVEL_KEY) {
+      refreshHomeView();
+    }
   });
 } catch (err) { /* progress sync is best-effort */ }
 try { initProgressSync(); } catch (err) { /* guest/offline flow unchanged */ }

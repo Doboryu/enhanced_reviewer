@@ -34,8 +34,8 @@ export const SUBJECTS_INDEX = [
     "terms": {
       "prelim": {
         "lessons": 4,
-        "flashcards": 6,
-        "quiz": 5,
+        "flashcards": 8,
+        "quiz": 8,
         "labSteps": 24
       },
       "midterm": null,
@@ -53,8 +53,8 @@ export const SUBJECTS_INDEX = [
     "terms": {
       "prelim": {
         "lessons": 4,
-        "flashcards": 6,
-        "quiz": 5,
+        "flashcards": 8,
+        "quiz": 8,
         "labSteps": 24
       },
       "midterm": null,
@@ -72,8 +72,8 @@ export const SUBJECTS_INDEX = [
     "terms": {
       "prelim": {
         "lessons": 3,
-        "flashcards": 6,
-        "quiz": 5,
+        "flashcards": 9,
+        "quiz": 8,
         "labSteps": 24
       },
       "midterm": null,
@@ -86,7 +86,7 @@ export const SUBJECTS_INDEX = [
     "name": "Intermediate Programming",
     "track": "C++",
     "code": "IT 103",
-    "desc": "Strengthen your programming fundamentals in C++ — arrays, functions, cmath, overloading, and recursion.",
+    "desc": "Strengthen your programming fundamentals in C++ — arrays, functions, cmath, overloading, recursion, and pointers.",
     "format": "LEC + LAB",
     "terms": {
       "prelim": {
@@ -110,7 +110,7 @@ export const SUBJECTS_INDEX = [
     "terms": {
       "prelim": {
         "lessons": 4,
-        "flashcards": 6,
+        "flashcards": 8,
         "quiz": 5,
         "labSteps": 0
       },
@@ -129,7 +129,7 @@ export const SUBJECTS_INDEX = [
     "terms": {
       "prelim": {
         "lessons": 4,
-        "flashcards": 6,
+        "flashcards": 8,
         "quiz": 5,
         "labSteps": 0
       },

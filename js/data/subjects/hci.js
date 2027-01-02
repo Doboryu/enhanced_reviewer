@@ -93,19 +93,20 @@ export const hci = {
             {
               "title": "Six principles of usable design",
               "body": [
-                "Six basic principles guide usable design: consistency (same actions and visuals behave the same way), feedback (the system tells users what happened), simplicity (essential functions are easy to find and clutter is removed), visibility (options and status are visible when needed), error prevention (constraints and confirmations stop mistakes, and recovery is possible), and accessibility (contrast, keyboard use, clear labels, and assistive technology support)."
+                "Usable interfaces follow six core principles: consistency (controls behave predictably), feedback (the system confirms what happened), simplicity (keep essentials clear, cut clutter), and visibility (show options and status when needed).",
+                "Two more protect users: error prevention (constraints, confirmations, and recovery) and accessibility (contrast, keyboard support, clear labels, and assistive technology)."
               ],
               "visual": {
                 "type": "cards",
                 "title": "Six basic HCI principles",
                 "hint": "Click a card to flip it and check the principle.",
                 "cards": [
-                  { "front": "Consistency", "back": "Same actions and visuals behave the same way throughout." },
-                  { "front": "Feedback", "back": "The system tells users what happened or what is going on." },
-                  { "front": "Simplicity", "back": "Essential functions are easy to find and clutter is removed." },
-                  { "front": "Visibility", "back": "Options and status are visible when users need them." },
-                  { "front": "Error prevention", "back": "Constraints and confirmations stop mistakes, and recovery is possible." },
-                  { "front": "Accessibility", "back": "Contrast, keyboard use, clear labels, and support for assistive technology." }
+                  { "front": "Consistency", "back": "Same actions and visuals behave the same way throughout — e.g. Save always uses the same button style and position." },
+                  { "front": "Feedback", "back": "The system tells users what happened — e.g. a spinner turns into an \"Order placed\" message." },
+                  { "front": "Simplicity", "back": "Essential functions are easy to find and clutter is removed — e.g. hiding rare settings behind an Advanced tab." },
+                  { "front": "Visibility", "back": "Options and status are visible when needed — e.g. showing unread counts or an active mute badge." },
+                  { "front": "Error prevention", "back": "Constraints and confirmations stop mistakes and allow recovery — e.g. asking before deleting a file or offering Undo." },
+                  { "front": "Accessibility", "back": "Contrast, keyboard navigation, clear labels, and assistive technology support let everyone use the product." }
                 ]
               }
             }
@@ -141,25 +142,27 @@ export const hci = {
             {
               "title": "Gestalt principles of grouping",
               "body": [
-                "Perception shapes how users interpret interfaces, and good layout works with how the eye naturally groups things. Gestalt principles explain that grouping: proximity (close elements group together), similarity (alike color, shape, or size groups elements), closure (the mind completes missing shapes), continuity (the eye follows smooth lines and paths), and figure-ground (the mind separates a focal figure from its background)."
+                "Good layouts work with how the human eye naturally groups visual elements. Gestalt psychology explains five rules behind that automatic grouping.",
+                "Proximity groups nearby items; similarity groups matching color, shape, or size; closure fills missing edges; continuity follows smooth paths; and figure-ground separates focus from backdrop."
               ],
               "visual": {
                 "type": "cards",
                 "title": "Five Gestalt principles",
                 "hint": "Click a card to flip it and reveal the grouping rule.",
                 "cards": [
-                  { "front": "Proximity", "back": "Elements placed close together are perceived as one group." },
-                  { "front": "Similarity", "back": "Elements sharing color, shape, or size are perceived as alike and grouped." },
-                  { "front": "Closure", "back": "The mind completes missing shapes to see a whole form." },
-                  { "front": "Continuity", "back": "The eye follows smooth lines, curves, and paths." },
-                  { "front": "Figure-ground", "back": "The mind separates a focal figure from its background." }
+                  { "front": "Proximity", "back": "Close elements read as one group — e.g. a label placed tightly above its input field." },
+                  { "front": "Similarity", "back": "Elements sharing color, shape, or size feel related — e.g. all primary actions sharing one button style." },
+                  { "front": "Closure", "back": "The mind completes missing edges into a whole shape — e.g. minimal outline icons or logos." },
+                  { "front": "Continuity", "back": "The eye follows smooth lines and curves — e.g. an aligned navigation bar or timeline." },
+                  { "front": "Figure-ground", "back": "The mind separates a focal object from its background — e.g. a dialog card over a dimmed backdrop." }
                 ]
               }
             },
             {
               "title": "Typography: legible and readable",
               "body": [
-                "Typography must be both legible (letters are easy to tell apart) and readable (text is comfortable to read over time). Choose a font that fits the content and context, use size and weight to build a clear hierarchy for headings, subheadings, and body text, give lines room through leading (line spacing) and sensible line length, and align text deliberately rather than mixing alignments."
+                "Typography must be both legible (individual letters are easy to tell apart) and readable (blocks of text stay comfortable over time).",
+                "Pick fonts suited to the context, build clear hierarchy with size and weight, set generous leading (line spacing) and sensible line length, and keep alignment deliberate."
               ],
               "visual": {
                 "type": "layers",
@@ -176,8 +179,8 @@ export const hci = {
             {
               "title": "Color theory and accessible color",
               "body": [
-                "Color theory uses hue (the color family, such as red or blue), saturation (how vivid or muted it is), and value (how light or dark it is). Complementary schemes pair opposite colors for strong contrast and emphasis; analogous schemes use neighboring colors for harmony and cohesion; triadic schemes balance three evenly spaced colors for lively variety.",
-                "Color must also be accessible: keep enough contrast for text and never rely on color alone to carry meaning — red and green need labels or icons too."
+                "Color has three properties: hue (color family), saturation (vividness), and value (lightness or darkness). Complementary pairs use opposite hues for contrast; analogous schemes use neighboring hues for harmony; triadic schemes balance three evenly spaced hues.",
+                "Keep text contrast high and never rely on color alone — pair red or green states with labels or icons."
               ],
               "visual": {
                 "type": "sort",
@@ -190,20 +193,20 @@ export const hci = {
                   "Triadic"
                 ],
                 "items": [
-                  { "text": "Red and green — opposite on the color wheel", "category": 0, "explain": "Opposite hues give strong contrast and emphasis." },
-                  { "text": "Blue and orange on a primary button", "category": 0, "explain": "Complementary colors sit opposite, so the button stands out." },
-                  { "text": "Blue, blue-green, and green — neighbors on the wheel", "category": 1, "explain": "Neighboring hues create harmony and cohesion." },
-                  { "text": "Yellow, yellow-orange, and orange in a warm banner", "category": 1, "explain": "Analogous schemes stay within neighboring colors." },
-                  { "text": "Red, yellow, and blue — evenly spaced around the wheel", "category": 2, "explain": "Three evenly spaced hues balance variety and liveliness." },
-                  { "text": "Purple, green, and orange in a playful poster", "category": 2, "explain": "Triadic schemes use three evenly spaced colors." }
+                  { "text": "Red error badge paired with a green success badge", "category": 0, "explain": "Red and green sit opposite on the color wheel, giving strong complementary contrast." },
+                  { "text": "Blue background with a bright orange primary button", "category": 0, "explain": "Blue and orange are opposite hues (complementary), making the button stand out." },
+                  { "text": "Blue, blue-green, and green dashboard accents", "category": 1, "explain": "Neighboring hues on the color wheel form an analogous scheme for calm cohesion." },
+                  { "text": "Yellow, yellow-orange, and orange in a warm banner", "category": 1, "explain": "Adjacent warm hues stay within an analogous range." },
+                  { "text": "Red, yellow, and blue three-color brand palette", "category": 2, "explain": "Three evenly spaced hues around the wheel create a balanced triadic palette." },
+                  { "text": "Purple, green, and orange in a playful poster", "category": 2, "explain": "Purple, green, and orange sit evenly spaced around the wheel — a triadic scheme." }
                 ]
               }
             },
             {
               "title": "Graphic design, media & information visualization",
               "body": [
-                "Graphic design principles organize a composition: balance (visual weight across the page), contrast (clear differences in size, color, weight), emphasis (what draws attention first), movement (the path the eye follows), pattern (repeated motifs), rhythm (regular spacing), and unity (parts feel like a coherent whole).",
-                "Displays differ by resolution, color gamut, and refresh rate; paper by size, weight, and texture — so screen designs may need print adjustments. Information visualization uses charts, heatmaps, infographics, and interactive visuals; keep it clear, relevant, and accessible with labels, legends, readable type, and color-blind-friendly choices."
+                "Seven graphic design principles organize a layout: balance, contrast, emphasis, movement, pattern, rhythm, and unity — guiding how visual weight and eye flow hold together.",
+                "Respect the medium: screens vary by resolution, color gamut, and refresh rate, while paper varies by size, weight, and texture. Keep charts, heatmaps, and infographics clear, relevant, and accessible with labels, legends, and color-blind-safe palettes."
               ],
               "visual": {
                 "type": "compare",
@@ -262,8 +265,8 @@ export const hci = {
             {
               "title": "Ergonomics and repetitive strain",
               "body": [
-                "Human–device interaction focuses on usability, safety, and satisfaction. Ergonomics aligns devices with human physical and cognitive capabilities so work causes less strain, fatigue, and repetitive strain injuries (RSIs) — injuries from repeated motion, awkward posture, or sustained force.",
-                "Key ergonomic considerations are comfort, accessibility (universal design — usable by as many people as possible without special adaptation), efficiency, and safety. Innovations include adjustable keyboard angles, contoured mice, and anti-glare responsive displays, alongside good posture, properly placed controls, and regular breaks."
+                "Ergonomics aligns devices with human physical and cognitive limits to reduce strain, fatigue, and repetitive strain injuries (RSIs) from repeated motion, awkward posture, or sustained force.",
+                "Its four pillars are comfort, accessibility (universal design for everyone without special adaptation), efficiency, and safety — supported by ergonomic keyboards, contoured mice, anti-glare displays, good posture, and regular breaks."
               ],
               "visual": {
                 "type": "layers",
@@ -280,8 +283,8 @@ export const hci = {
             {
               "title": "Input devices and their trade-offs",
               "body": [
-                "Common input devices include keyboards (split and ergonomic designs with adjustable angles), mice (vertical and contoured designs that keep the wrist in a more neutral posture and reduce strain), touchscreens, styluses, voice recognition, and gesture-based input.",
-                "Each has trade-offs: touch and stylus input suit direct manipulation, voice suits hands-free or dictation tasks but is poor for private or precise editing, and keyboards remain efficient for text-heavy work."
+                "Common input devices include ergonomic split keyboards, vertical or contoured mice that keep the wrist neutral, touchscreens, styluses, voice recognition, and gesture controls.",
+                "Each fits different tasks: keyboards excel at heavy text entry, touch and styluses suit direct manipulation, and voice works hands-free but struggles with privacy or fine editing."
               ],
               "visual": {
                 "type": "sort",
@@ -295,12 +298,12 @@ export const hci = {
                   "Voice & gesture"
                 ],
                 "items": [
-                  { "text": "Typing a long report on a split ergonomic keyboard", "category": 0, "explain": "Keyboards remain efficient for text-heavy work; split designs and adjustable angles reduce strain." },
-                  { "text": "Pointing with a vertical mouse that keeps the wrist neutral", "category": 1, "explain": "Vertical and contoured mice reduce wrist strain during pointing tasks." },
-                  { "text": "Tapping and pinching a map on a phone screen", "category": 2, "explain": "Touchscreens suit direct manipulation of on-screen content." },
-                  { "text": "Sketching and annotating a diagram with a stylus", "category": 2, "explain": "Stylus input suits direct manipulation such as drawing and handwriting." },
-                  { "text": "Dictating notes while walking hands-free", "category": 3, "explain": "Voice suits hands-free or dictation tasks, but is poor for private or precise editing." },
-                  { "text": "Waving a hand to flip slides from across the room", "category": 3, "explain": "Gesture input handles hands-free control at a distance." }
+                  { "text": "Typing a long report quickly with reduced hand strain", "category": 0, "explain": "Keyboards remain most efficient for text-heavy work; split angles reduce strain." },
+                  { "text": "Precise cursor pointing while keeping the wrist in a neutral posture", "category": 1, "explain": "Vertical and contoured mice reduce wrist strain during extended pointing." },
+                  { "text": "Pinching and zooming a map directly on a phone screen", "category": 2, "explain": "Touchscreens suit direct manipulation of on-screen content." },
+                  { "text": "Freehand sketching and annotating a diagram directly on screen", "category": 2, "explain": "Stylus input excels at direct manipulation such as drawing and handwriting." },
+                  { "text": "Dictating quick notes while walking hands-free", "category": 3, "explain": "Voice suits hands-free dictation, though it is weak for private or precise edits." },
+                  { "text": "Waving a hand to flip presentation slides from across the room", "category": 3, "explain": "Gesture input handles hands-free control at a distance." }
                 ]
               }
             },
@@ -315,10 +318,10 @@ export const hci = {
                 "hint": "Click a stage to see its role in the VR system.",
                 "steps": [
                   { "label": "Input devices", "meta": "input", "detail": "Controllers, gloves, and trackers capture the user's commands and hand movement." },
-                  { "label": "Motion tracking", "meta": "tracking", "detail": "Tracking follows the user's head and hands as they move." },
-                  { "label": "Headset & spatial audio", "meta": "output", "detail": "The headset displays the 3D environment and spatial audio places sound around the user." },
-                  { "label": "Immersion", "meta": "experience", "detail": "Together these create a sense of being inside a computer-generated 3D environment." },
-                  { "label": "Applications", "meta": "use", "detail": "Healthcare, education, gaming, training, and design prototyping." }
+                  { "label": "Motion tracking", "meta": "tracking", "detail": "Tracking follows the user's head and hands in real time as they move." },
+                  { "label": "Headset & spatial audio", "meta": "output", "detail": "The headset renders the 3D scene while spatial audio places sound around the user." },
+                  { "label": "Immersion", "meta": "experience", "detail": "Together these create presence inside a computer-generated 3D environment." },
+                  { "label": "Continuous loop", "meta": "in practice", "detail": "The user reacts and moves again — powering training, healthcare, education, gaming, and prototyping." }
                 ]
               }
             },
@@ -385,7 +388,8 @@ export const hci = {
             {
               "title": "GOMS: modeling expert tasks",
               "body": [
-                "Cognitive models predict how people perform tasks so designers can compare interfaces before building them. GOMS breaks expert task performance into four parts: Goals (what the user intends to achieve), Operators (basic actions such as pressing a key or moving a mouse), Methods (sequences of steps that achieve a goal), and Selection rules (how the user chooses among competing methods)."
+                "Cognitive models let designers compare interfaces before building them. GOMS models skilled performance using four pieces.",
+                "Goals state what the user wants, Operators are basic actions (key presses, clicks), Methods are step sequences that reach a goal, and Selection rules choose among competing methods."
               ],
               "visual": {
                 "type": "cards",
@@ -443,8 +447,8 @@ export const hci = {
             {
               "title": "Hypothesis testing & confidence intervals",
               "body": [
-                "Hypothesis testing checks whether differences in user behavior are real or due to chance. The null hypothesis (H0) assumes no difference; the alternative (H1) assumes one exists. A p-value is how likely the observed data (or more extreme data) would be if H0 were true — not the probability that H0 is true. Below 0.05 is commonly called statistically significant, a convention rather than proof.",
-                "Confidence intervals show the likely range of the true effect: narrow means precise; including zero means uncertain. Report intervals and effect sizes with p-values."
+                "Hypothesis testing checks whether user behavior differences are real or chance: H0 assumes no difference, while H1 assumes one exists. A p-value is how likely data this extreme is if H0 were true — never the probability that H0 is true; p < 0.05 is a common threshold, not proof.",
+                "Confidence intervals show the plausible range of the true effect: narrow means precise; including zero means uncertain. Always pair p-values with intervals and effect sizes."
               ],
               "visual": {
                 "type": "order",
@@ -511,6 +515,16 @@ export const hci = {
           "front": "Name the six basic HCI principles.",
           "back": "Consistency, feedback, simplicity, visibility, error prevention, and accessibility.",
           "hint": "Think about how an interface behaves, what it shows, and who can use it."
+        },
+        {
+          "front": "What is the main goal of ergonomics in HCI?",
+          "back": "Align devices with human physical and cognitive limits to boost comfort, safety, and efficiency while preventing RSIs.",
+          "hint": "Think of posture, wrist strain, and repetitive strain injuries."
+        },
+        {
+          "front": "Why does \"multitasking\" hurt interface efficiency?",
+          "back": "People actually switch tasks rather than multitasking, paying a switching cost to disengage and reload context — which slows work and raises errors.",
+          "hint": "Think about what happens when you jump back and forth between modes or notifications."
         }
       ],
       "quiz": [

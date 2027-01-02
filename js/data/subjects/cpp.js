@@ -10,7 +10,7 @@ export const cpp = {
   "track": "C++",
   "code": "IT 103",
   "format": "LEC + LAB",
-  "desc": "Strengthen your programming fundamentals in C++ — arrays, functions, cmath, overloading, and recursion.",
+  "desc": "Strengthen your programming fundamentals in C++ — arrays, functions, cmath, overloading, recursion, and pointers.",
   "terms": {
     "prelim": {
       "lessons": [
@@ -30,8 +30,8 @@ export const cpp = {
                 "If you supply fewer initializers than the size, the remaining elements are set to zero, so int a[5] = {1, 2, 3}; ends with two zeros."
               ],
               "code": {
-                "caption": "Declaring and initializing arrays",
-                "code": "int a[5];                          // five uninitialized ints\nint b[5] = {1, 2, 3, 4, 5};        // all five initialized\nint c[5] = {1, 2, 3};              // remaining slots become 0"
+                "caption": "Try it — declaring and initializing arrays",
+                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int b[5] = {1, 2, 3, 4, 5};        // all five initialized\n    int c[5] = {1, 2, 3};              // remaining slots become 0\n    cout << \"b[0] = \" << b[0] << \", b[4] = \" << b[4] << endl; // 1, 5\n    cout << \"c[2] = \" << c[2] << \", c[4] = \" << c[4] << endl; // 3, 0\n    return 0;\n}"
               },
               "visual": {
                 "type": "layers",
@@ -386,9 +386,9 @@ export const cpp = {
                     "explain": "abs removes the sign and returns the absolute value."
                   },
                   {
-                    "text": "max(4, 9) → 9",
+                    "text": "fmax(4.0, 9.0) → 9",
                     "category": 2,
-                    "explain": "max returns the larger of two values."
+                    "explain": "fmax from <cmath> returns the larger of two floating-point values (for integers, std::max lives in <algorithm>)."
                   }
                 ]
               }
@@ -396,7 +396,7 @@ export const cpp = {
             {
               "title": "Sign, Comparison & Rounding Edge Cases",
               "body": [
-                "Sign and comparison helpers: abs(x) returns the absolute value of x, while min(a, b) and max(a, b) return the smaller or larger of two values. For example, abs(-14) is 14, floor(2.3) is 2, ceil(2.3) is 3, round(2.5) is 3, and trunc(-2.7) is -2.",
+                "Sign and comparison helpers: abs(x) from <cmath> returns the absolute value of x (and fmin/fmax compare floating-point numbers), while min(a, b) and max(a, b) from <algorithm> return the smaller or larger of two values. For example, abs(-14) is 14, floor(2.3) is 2, ceil(2.3) is 3, round(2.5) is 3, and trunc(-2.7) is -2.",
                 "Watch the negatives: floor(-2.7) goes down to -3, while trunc(-2.7) drops the decimal toward zero and gives -2. Read the function name carefully when rounding negative decimals."
               ],
               "visual": {
@@ -434,7 +434,7 @@ export const cpp = {
               ],
               "code": {
                 "caption": "Try it — cmath and overloading",
-                "code": "#include <iostream>\n#include <cmath>\nusing namespace std;\n\nint plusFunc(int x, int y) { return x + y; }\ndouble plusFunc(double x, double y) { return x + y; }\n\nint main() {\n    cout << pow(2, 4) << \" \" << sqrt(25) << endl;   // 16 5\n    cout << floor(2.7) << \" \" << ceil(2.3) << endl;  // 2 3\n    cout << abs(-14) << \" \" << max(4, 9) << endl;    // 14 9\n    cout << plusFunc(8, 5) << \" \" << plusFunc(4.3, 6.26) << endl; // 13 10.56\n    return 0;\n}"
+                "code": "#include <iostream>\n#include <cmath>\n#include <algorithm>\nusing namespace std;\n\nint plusFunc(int x, int y) { return x + y; }\ndouble plusFunc(double x, double y) { return x + y; }\n\nint main() {\n    cout << pow(2, 4) << \" \" << sqrt(25) << endl;   // 16 5\n    cout << floor(2.7) << \" \" << ceil(2.3) << endl;  // 2 3\n    cout << abs(-14) << \" \" << max(4, 9) << endl;    // 14 9\n    cout << plusFunc(8, 5) << \" \" << plusFunc(4.3, 6.26) << endl; // 13 10.56\n    return 0;\n}"
               },
               "visual": {
                 "type": "compare",
@@ -467,7 +467,7 @@ export const cpp = {
           "keyPoints": [
             "Include <cmath> to use pow, sqrt, floor, ceil, round, trunc, and abs.",
             "floor goes down, ceil goes up, round goes to nearest, trunc chops the decimals toward zero.",
-            "pow and sqrt return floating-point values; abs removes the sign; min/max compare two values.",
+            "pow and sqrt return floating-point values; abs removes the sign; min/max (in <algorithm>) compare two values.",
             "Overloaded functions share a name but differ in parameter lists; the compiler resolves the call by arguments.",
             "Overloading is a form of polymorphism."
           ],
@@ -529,8 +529,8 @@ export const cpp = {
             {
               "title": "Base Case & Recursive Case",
               "body": [
-                "Example: factorial(n) returns 1 when n == 0, otherwise it returns n * factorial(n - 1). Calling factorial(5) evaluates 5 * 4 * 3 * 2 * 1 * factorial(0) = 120.",
-                "Likewise nSum(n) adds numbers from 1 to n with n + nSum(n - 1), with nSum(1) = 1 as its base case. In both functions the recursive case shrinks the argument by one until the base case is reached."
+                "Example: for non-negative n, factorial(n) returns 1 when n == 0, otherwise it returns n * factorial(n - 1). Calling factorial(5) evaluates 5 * 4 * 3 * 2 * 1 * factorial(0) = 120.",
+                "Likewise, for positive n, nSum(n) adds numbers from 1 to n with n + nSum(n - 1), using nSum(1) = 1 as its base case. In both functions the recursive case shrinks the argument by one until the base case is reached."
               ],
               "code": {
                 "caption": "Try it — recursion",
@@ -648,9 +648,9 @@ export const cpp = {
             "explain": "The base case if (n == 0) return 1; stops the recursion. The n * factorial(n - 1) line is the recursive case that moves n toward 0."
           }
         },
-{
+        {
           "title": "Pointers in C++",
-          "mins": 12,
+          "mins": 14,
           "objectives": [
             "Explain what a memory address is and use & to take the address of a variable.",
             "Declare a pointer of the matching type, store an address in it, and read or change the value with *.",
@@ -661,9 +661,8 @@ export const cpp = {
             {
               "title": "What Is a Pointer? Addresses in Memory",
               "body": [
-                "Every variable lives in a numbered box in the computer's memory. The number of the box is its address. Think of a building with mailboxes: the box is the variable, and its number on the front is the address.",
-                "The & operator (address-of) asks for that number: &score gives the address of score. A pointer is a special variable whose job is to store an address instead of a normal value. int* p; reads as 'p is a pointer to an int'.",
-                "Addresses look like 0x61fe04 and they change every time the program runs — the exact number does not matter, only which box it points to. When you print p and &score, you should see the same address twice."
+                "Every variable lives in a numbered box in memory; that box number is its address. The address-of operator (&) returns that address, so &score gives the location of score.",
+                "A pointer is a variable that stores a memory address instead of a regular value: int* p = &score; means p holds score's address. Exact addresses (like 0x61fe04) change per run, so what matters is which box p points to."
               ],
               "code": {
                 "caption": "Try it — a variable, its address, and a pointer holding it",
@@ -722,9 +721,8 @@ export const cpp = {
             {
               "title": "Declaring Pointers & Dereferencing with *",
               "body": [
-                "Declare a pointer with a * after the type: int* p;. The type must match what it points to — an int* should hold the address of an int, because the program needs to know how big the target box is when it reads through the pointer.",
-                "Dereferencing means following the arrow: *p reads the value stored in the box that p points to. Writing *p = 100 changes that box — it is exactly like writing to the original variable, because both names reach the same memory.",
-                "Confusing the two is the classic beginner bug: p itself is the address (a mailbox number), while *p is the letter inside the mailbox (the value)."
+                "Declare a pointer with * after the type, matching its target: an int* points to an int so the compiler knows how many bytes to read. Dereferencing (*p) follows the stored address to read or modify that target box.",
+                "Writing *p = 100 updates the original variable directly because both names refer to the same memory. Remember the split: p is the address (mailbox number), while *p is the value inside that mailbox."
               ],
               "code": {
                 "caption": "Try it — read and write through a pointer",
@@ -783,60 +781,52 @@ export const cpp = {
             {
               "title": "nullptr & Avoiding Crashes",
               "body": [
-                "A pointer declared without a target, like int* p;, holds garbage — a random leftover address. Dereferencing it (*p) sends the program to a random box and usually crashes it. That crash is called a null/garbage dereference and it is the number-one pointer accident.",
-                "The safe habit is to start every pointer at nullptr, the built-in 'points to nothing' value. Then check before you dereference: if (p != nullptr) { ... }. Only follow an arrow after you know it points somewhere real.",
-                "Once p really holds an address (p = &lives;), the same check passes and *p is safe to use."
+                "An uninitialized pointer (int* p;) holds a random garbage address, and dereferencing it causes undefined behavior or a crash. Start every empty pointer at nullptr — C++'s safe 'points to nothing' value.",
+                "Always guard before dereferencing: if (p != nullptr) { cout << *p; }. Once you assign a valid address such as p = &lives;, the check passes and *p safely reads lives."
               ],
               "code": {
                 "caption": "Try it — start at nullptr, check, then point for real",
                 "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int lives = 3;\n    int* p = nullptr;              // points to nothing yet — safe\n\n    cout << \"p == nullptr? \" << (p == nullptr ? \"yes\" : \"no\") << endl;\n    if (p != nullptr) {\n        cout << *p << endl;        // never runs while p is nullptr\n    } else {\n        cout << \"No target yet - skipping the dereference.\" << endl;\n    }\n\n    p = &lives;                      // now p points to a real box\n    if (p != nullptr) {\n        cout << \"Now *p = \" << *p << endl;   // 3\n    }\n    return 0;\n}"
               },
               "visual": {
-                "type": "trace",
-                "title": "Safe habit: nullptr first, check, then dereference",
-                "hint": "Step through and see when *p is allowed.",
-                "caption": "int* p = nullptr; ... p = &lives;",
-                "columns": [
-                  "p holds",
-                  "check p != nullptr",
-                  "output"
+                "type": "sort",
+                "title": "Safe pointer habit or crash risk?",
+                "hint": "Classify each pointer operation.",
+                "prompt": "Sort each operation as safe or a crash risk.",
+                "categories": [
+                  "Safe",
+                  "Crash / UB risk"
                 ],
-                "rows": [
+                "items": [
                   {
-                    "line": "int* p = nullptr;",
-                    "values": {
-                      "p holds": "nullptr (no target)",
-                      "check p != nullptr": "false",
-                      "output": "—"
-                    },
-                    "note": "nullptr is a safe empty value — not a random garbage address."
+                    "text": "int* p = nullptr;",
+                    "category": 0,
+                    "explain": "Initializing to nullptr makes the pointer safely empty until it has a target."
                   },
                   {
-                    "line": "if (p != nullptr) { cout << *p; }",
-                    "values": {
-                      "p holds": "nullptr (no target)",
-                      "check p != nullptr": "false — skip *p",
-                      "output": "No target yet - skipping..."
-                    },
-                    "note": "The check fails, so the program never dereferences nullptr. No crash."
+                    "text": "int* p; cout << *p;",
+                    "category": 1,
+                    "explain": "p is uninitialized (holds garbage), so dereferencing it is undefined behavior."
                   },
                   {
-                    "line": "p = &lives;",
-                    "values": {
-                      "p holds": "&lives (real address)",
-                      "check p != nullptr": "true now",
-                      "output": "—"
-                    },
-                    "note": "p is reseated to point at lives. Now following the arrow is safe."
+                    "text": "if (p != nullptr) cout << *p;",
+                    "category": 0,
+                    "explain": "Guarding with p != nullptr ensures you only follow a non-null address."
                   },
                   {
-                    "line": "if (p != nullptr) { cout << *p; }",
-                    "values": {
-                      "p holds": "&lives (real address)",
-                      "check p != nullptr": "true — dereference",
-                      "output": "Now *p = 3"
-                    },
-                    "note": "Same check, same code — but now *p safely reads lives = 3."
+                    "text": "int* p = nullptr; *p = 5;",
+                    "category": 1,
+                    "explain": "Dereferencing nullptr attempts to write to no valid object and crashes."
+                  },
+                  {
+                    "text": "int x = 3; int* p = &x; cout << *p;",
+                    "category": 0,
+                    "explain": "p holds the valid address of x, so reading *p safely prints 3."
+                  },
+                  {
+                    "text": "delete p; cout << *p;",
+                    "category": 1,
+                    "explain": "Reading a dangling pointer after delete is undefined behavior."
                   }
                 ]
               }
@@ -844,9 +834,8 @@ export const cpp = {
             {
               "title": "Pointers & Arrays: Walking with Arithmetic",
               "body": [
-                "Array elements sit side by side in memory, so an array name quietly acts like a pointer to its first element: marks decays to &marks[0]. That is why int* p = marks; works with no & needed.",
-                "Pointer arithmetic moves the arrow by whole elements, not by bytes: p + 1 points to the next int, p + 2 to the one after. So *(p + i) is exactly the same value as p[i] and as marks[i] — brackets are just shorthand for pointer arithmetic.",
-                "Walking with p++ is the classic loop style: keep a pointer, read *p, then p++ to step to the next element. Never step past the last element — reading there is out-of-bounds trouble, just like a bad array index."
+                "Array elements sit side by side in memory, so an array name decays to a pointer to its first element: int* p = marks; equals &marks[0]. Pointer arithmetic steps by whole elements, not bytes — p + 1 moves to the next int.",
+                "That means *(p + i), p[i], and marks[i] all read the same slot. You can also walk an array with p++, stopping before the end so you never read out of bounds."
               ],
               "code": {
                 "caption": "Try it — arrays and pointers are two spellings of one walk",
@@ -910,70 +899,32 @@ export const cpp = {
             {
               "title": "Dynamic Memory: new and delete",
               "body": [
-                "Normal variables live and die automatically when their function ends. With new you ask the heap for a fresh box while the program runs: int* px = new int(25); creates an int holding 25 and gives you its address. The size can even be decided at runtime: new int[3] for a run-time-sized array.",
-                "Every new needs a matching delete when you are done: delete px; for one value, delete[] arr; for an array. delete returns the box to the heap. Forgetting it leaks memory; deleting the same box twice corrupts it.",
-                "After delete px;, px still holds the old address — a dangling pointer to a box that is no longer yours. Reading it is a bug. Set px = nullptr right after delete so the safety check from earlier protects you."
+                "With new you allocate memory on the heap at runtime: int* px = new int(25); creates a single int, and new int[3] creates a runtime-sized array. Always pair new with delete px; and new[] with delete[] arr; so memory never leaks.",
+                "After delete px;, px still holds the old freed address — a dangling pointer. Immediately set px = nullptr; so later null checks protect your program."
               ],
               "code": {
                 "caption": "Try it — allocate with new, free with delete, then park at nullptr",
-                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int* px = new int(25);         // heap box holding 25\n    cout << \"*px = \" << *px << endl;          // 25\n    *px = 30;                                   // change the heap box\n    cout << \"*px now = \" << *px << endl;        // 30\n    delete px;                                  // hand the box back\n    px = nullptr;                               // park it safely\n    cout << \"px == nullptr now? \" << (px == nullptr ? \"yes\" : \"no\") << endl;\n\n    int* arr = new int[3]{7, 8, 9};  // heap array of 3\n    for (int i = 0; i < 3; i++) {\n        cout << \"arr[\" << i << \"] = \" << arr[i] << endl;\n    }\n    delete[] arr;\n    return 0;\n}"
+                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int* px = new int(25);         // heap box holding 25\n    cout << \"*px = \" << *px << endl;          // 25\n    *px = 30;                                   // change the heap box\n    cout << \"*px now = \" << *px << endl;        // 30\n    delete px;                                  // hand the box back\n    px = nullptr;                               // park it safely\n    cout << \"px == nullptr now? \" << (px == nullptr ? \"yes\" : \"no\") << endl;\n\n    int* arr = new int[3]{7, 8, 9};  // heap array of 3\n    for (int i = 0; i < 3; i++) {\n        cout << \"arr[\" << i << \"] = \" << arr[i] << endl;\n    }\n    delete[] arr;\n    arr = nullptr;\n    return 0;\n}"
               },
               "visual": {
-                "type": "trace",
-                "title": "Heap box life cycle: new, use, delete, park",
-                "hint": "Step through the box appearing, changing, and being returned.",
-                "caption": "int* px = new int(25); ... delete px; px = nullptr;",
-                "columns": [
-                  "heap box",
-                  "px points at",
-                  "safe to read *px?"
-                ],
-                "rows": [
-                  {
-                    "line": "int* px = new int(25);",
-                    "values": {
-                      "heap box": "fresh heap box = 25",
-                      "px points at": "that heap box",
-                      "safe to read *px?": "yes — *px is 25"
-                    },
-                    "note": "new creates the box at run time and hands its address to px."
-                  },
-                  {
-                    "line": "*px = 30;",
-                    "values": {
-                      "heap box": "25 becomes 30",
-                      "px points at": "same heap box",
-                      "safe to read *px?": "yes — *px is 30"
-                    },
-                    "note": "Dereferencing works the same on heap boxes as on normal variables."
-                  },
-                  {
-                    "line": "delete px;",
-                    "values": {
-                      "heap box": "returned to the heap",
-                      "px points at": "OLD address (dangling!)",
-                      "safe to read *px?": "NO — do not read"
-                    },
-                    "note": "For an instant px dangles. That is why the very next line matters."
-                  },
-                  {
-                    "line": "px = nullptr;",
-                    "values": {
-                      "heap box": "returned to the heap",
-                      "px points at": "nullptr (no target)",
-                      "safe to read *px?": "check first — safe again"
-                    },
-                    "note": "Parking at nullptr makes the if (px != nullptr) check meaningful again. Same pattern for delete[] on arrays."
-                  }
+                "type": "order",
+                "title": "Safe dynamic memory lifecycle",
+                "hint": "Click the steps in the safe order.",
+                "prompt": "Put the heap memory steps in order.",
+                "steps": [
+                  "Allocate on the heap: int* px = new int(25);",
+                  "Use the value through *px (for example *px = 30;)",
+                  "Return the memory with delete px;",
+                  "Park the pointer safely: px = nullptr;",
+                  "Guard any future access with if (px != nullptr)"
                 ]
               }
             },
             {
               "title": "Pointers vs References: Picking the Right Tool",
               "body": [
-                "A reference is an alias — a second name for the same box. int& ref = score; means ref and score are the same variable; ref = 65; changes score to 65. References must be attached to a real variable at birth and can never be reseated to another variable.",
-                "A pointer holds an address, so it can start empty (nullptr), be checked, be reseated to point at different variables, and can do arithmetic for array walks and heap memory with new. That flexibility is also where the danger lives — every dereference must be earned with a check.",
-                "Rule of thumb: use a reference when a function must use or change an existing variable and 'nothing' is never an option; use a pointer when empty is possible, when you need new/delete, or when you need to walk memory. A const pointer such as int* const cp = &target; cannot be reseated to another box, though *cp can still change the target's value."
+                "A reference (int& ref = score;) is an alias for an existing variable: it must be bound at declaration and can never be reseated. Changing ref changes score directly.",
+                "A pointer holds an address, so it can be nullptr, reseated, or used with new/delete and pointer arithmetic. Prefer references when an object must exist, and pointers when nullability or dynamic memory is needed; int* const cp locks the pointer itself from being reseated."
               ],
               "code": {
                 "caption": "Try it — reference alias, pointer arrow, and a const pointer",
@@ -1010,7 +961,7 @@ export const cpp = {
           "keyPoints": [
             "&score takes a variable's address; a pointer is a variable that stores an address.",
             "*p follows the arrow: it reads the target value, and *p = v writes through to the target.",
-            "Start pointers at nullptr and check p != nullptr before dereferencing garbage pointers crash programs.",
+            "Start pointers at nullptr and check p != nullptr before dereferencing; uninitialized or null pointers crash programs.",
             "An array name points at its first element; *(p + i) is the same value as p[i] and arr[i].",
             "new allocates on the heap and delete returns the box; after delete, park the pointer at nullptr to avoid dangling arrows.",
             "References are unreseatable aliases that must exist; pointers are flexible arrows that can be empty, reseated, or null."
@@ -1059,27 +1010,27 @@ export const cpp = {
           "back": "floor() rounds down to the nearest integer below (so -2.7 becomes -3); trunc() drops the decimal part toward zero (so -2.7 becomes -2).",
           "hint": "Compare them on a negative decimal such as -2.7."
         },
-{
+        {
           "front": "What does &x give you?",
           "back": "The memory address of x — the number of the box where x lives.",
           "hint": "It answers 'where', not 'what value'."
         },
-{
+        {
           "front": "What does *p do?",
           "back": "It dereferences p: it follows the address stored in p and reads (or writes) the value in that box.",
           "hint": "p is the mailbox number; this reaches the letter inside."
         },
-{
+        {
           "front": "Why initialize a pointer to nullptr?",
           "back": "So it points to nothing safe instead of a garbage address — then if (p != nullptr) can guard every dereference and prevent crashes.",
           "hint": "An uninitialized pointer holds a random leftover address."
         },
-{
+        {
           "front": "How are *(arr + i) and arr[i] related?",
           "back": "They are the same value: arr[i] is shorthand for *(arr + i), because an array name points at its first element and pointer arithmetic steps element by element.",
           "hint": "Brackets are just pointer arithmetic in disguise."
         },
-{
+        {
           "front": "What is a dangling pointer, and how do you avoid it?",
           "back": "After delete, the pointer still holds the old address of a box you no longer own. Avoid it by setting the pointer to nullptr right after delete.",
           "hint": "delete frees the box, but the arrow still points at it until you park it."
@@ -1141,7 +1092,7 @@ export const cpp = {
           "answer": 0,
           "explain": "a[2] is 6 and the missing initializer a[3] is zero-filled, so 6 + 0 = 6."
         },
-{
+        {
           "q": "What does this code print?\n\nint x = 5;\nint* p = &x;\ncout << *p << endl;",
           "options": [
             "The address of x",
@@ -1152,7 +1103,7 @@ export const cpp = {
           "answer": 1,
           "explain": "*p dereferences p, following its arrow to x's box and reading the value 5. Printing p alone would show the address."
         },
-{
+        {
           "q": "Which operator takes the address of a variable?",
           "options": [
             "*",
@@ -1163,7 +1114,7 @@ export const cpp = {
           "answer": 1,
           "explain": "& is address-of: &x is x's memory address. * dereferences a pointer, going the other way."
         },
-{
+        {
           "q": "What does this code print?\n\nint a[3] = {10, 20, 30};\ncout << *(a + 2) << endl;",
           "options": [
             "10",
@@ -1174,7 +1125,7 @@ export const cpp = {
           "answer": 2,
           "explain": "a + 2 steps two ints from &a[0] to land on a[2]; the * dereferences it, giving 30 — same as a[2]."
         },
-{
+        {
           "q": "After delete p; what is the safest next line?",
           "options": [
             "cout << *p << endl;",
@@ -1185,7 +1136,7 @@ export const cpp = {
           "answer": 1,
           "explain": "delete frees the box but p still holds its old address (dangling). Parking p at nullptr makes later checks safe."
         },
-{
+        {
           "q": "Which statement about references is correct?",
           "options": [
             "A reference can start as nullptr and be reseated later",
@@ -1235,10 +1186,10 @@ export const cpp = {
             "Select Console application from the project templates, click Go, choose C++ as the language in the wizard, and click Next.",
             "Enter a project title (for example HelloCB), choose a folder path such as C:\\cpp-lab\\HelloCB, click Next, and click Finish to let the wizard create main.cpp.",
             "In the Management pane (View → Management), expand Sources and double-click main.cpp; inside the template int main() write a statement such as std::cout << \"Hello, Code::Blocks!\" << std::endl; and save with Ctrl+S.",
-            "Press F9 (Build) to compile the project; if the Build log shows errors, fix the reported line in main.cpp and press F9 again until it reports 0 error(s).",
-            "Press F10 (Build and run) to compile and launch the program; read the output in the console window (or the Logs & others panel), then edit main.cpp, save, and press F10 again to re-run."
+            "Press Ctrl+F9 (Build) to compile the project; if the Build log shows errors, fix the reported line in main.cpp and press Ctrl+F9 again until it reports 0 error(s).",
+            "Press F9 (Build and run) — or Ctrl+F10 (Run) — to launch the program; read the output in the console window, then edit main.cpp, save, and press F9 again to re-run."
           ],
-          "safety": "Keep Console application selected in the wizard — it is the simplest C++ project type. Save main.cpp before building; if F10 does not open the console, read the first error in the Build log and make sure the project is active in the Management pane."
+          "safety": "Keep Console application selected in the wizard — it is the simplest C++ project type. Save main.cpp before building; if F9 does not open the console, read the first error in the Build log and make sure the project is active in the Management pane."
         },
         {
           "kind": "Laboratory",
@@ -1256,8 +1207,8 @@ export const cpp = {
             "Open main.cpp and add #include <iostream>, #include <cmath>, and the int main() function.",
             "Declare an array of five integers and print each element with a for loop.",
             "Write a function that returns the sum of an array's elements and call it from main().",
-            "Add a second function that uses cmath (for example sqrt or pow) and print the result; save with Ctrl+S and press F9 (Build) to compile.",
-            "Press F10 (Build and run) to show the output, compare every printed value with your hand calculations, fix any wrong index or value, then press F10 again to rebuild and re-run."
+            "Add a second function that uses cmath (for example sqrt or pow) and print the result; save with Ctrl+S and press Ctrl+F9 (Build) to compile.",
+            "Press F9 (Build and run) to show the output, compare every printed value with your hand calculations, fix any wrong index or value, then press F9 again to rebuild and re-run."
           ],
           "safety": "Keep array indexes inside bounds — accessing past the end of an array causes undefined behavior."
         },
@@ -1278,7 +1229,7 @@ export const cpp = {
             "Write int nSum(int n) with base case if (n == 1) return 1; and recursive case return n + nSum(n - 1).",
             "In main(), print factorial(5) and nSum(4); the expected output is 120 and 10.",
             "Declare int a[3][4] = {{1,2,3,4},{5,6,7,8},{9,10,11,12}};, print a[1][2] and a[2][0], and use nested loops to print every element row by row.",
-            "Save with Ctrl+S, press F9 (Build) then F10 (Build and run) to verify the output; also print floor(-2.7) and trunc(-2.7) and confirm they are -3 and -2."
+            "Save with Ctrl+S, press Ctrl+F9 (Build) then F9 (Build and run) to verify the output; also print floor(-2.7) and trunc(-2.7) and confirm they are -3 and -2."
           ],
           "safety": "Always include a base case that the recursive call actually reaches; a missing base case causes infinite recursion and a stack overflow."
         },
@@ -1324,12 +1275,12 @@ export const cpp = {
               "caption": "Count down from 5 to 1",
               "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int count = 5;\n\n    while (count >= 1) {\n        cout << \"Countdown: \" << count << endl;\n        count--;\n    }\n\n    cout << \"Liftoff!\" << endl;\n    return 0;\n}"
             },
-{
+            {
               "title": "Pointers: basics (& and *)",
               "caption": "Take an address, store it, then read and change the value through it",
               "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int hp = 80;\n    int* p = &hp;                  // p stores hp's address\n\n    cout << \"hp = \" << hp << endl;\n    cout << \"&hp = \" << &hp << endl;\n    cout << \"p = \" << p << endl;\n    cout << \"*p = \" << *p << endl;  // follows the arrow: 80\n\n    *p = 100;                       // writes through to hp\n    cout << \"hp after *p = 100: \" << hp << endl;\n    return 0;\n}"
             },
-{
+            {
               "title": "Pointers & arrays",
               "caption": "Walk an array with a pointer, pointer arithmetic, and p++",
               "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int marks[4] = {10, 20, 30, 40};\n    int* p = marks;                // array name = &marks[0]\n\n    for (int i = 0; i < 4; i++) {\n        cout << \"marks[\" << i << \"] = \" << *(p + i) << endl;\n    }\n\n    int sum = 0;\n    int* q = marks;\n    for (int i = 0; i < 4; i++) {\n        sum += *q;                 // read through the pointer\n        q++;                       // step to the next element\n    }\n    cout << \"sum = \" << sum << endl;  // 100\n    return 0;\n}"

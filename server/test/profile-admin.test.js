@@ -217,3 +217,40 @@ test('validateBody: 400 with field errors on invalid, parsed body on valid', asy
   const good = await run({ displayName: '  Ana  ' });
   assert.equal(good.req.body.displayName, 'Ana'); // trimmed by zod
 });
+
+test('colorTemplate allowlist: 12 keys in exact order across User/validate/profileService, accepts 4 new keys and rejects unknown', async () => {
+  const expected = [
+    'classic', 'sky', 'ocean', 'forest', 'berry', 'sunset',
+    'sepia', 'mono', 'crimson', 'citrus', 'violet', 'slate',
+  ];
+  const { COLOR_TEMPLATES: modelTemplates, userSchema } = await import('../src/models/User.js');
+  const { COLOR_TEMPLATES: validateTemplates, validateBody, patchMeSchema } = await import('../src/middleware/validate.js');
+  const { COLOR_TEMPLATES: serviceTemplates } = await import('../src/services/profileService.js');
+
+  assert.deepEqual(modelTemplates, expected);
+  assert.deepEqual(userSchema.path('colorTemplate').enumValues, expected);
+  assert.deepEqual(validateTemplates, expected);
+  assert.deepEqual(serviceTemplates, expected);
+
+  const svc = createProfileService({ userRepo: makeUserRepo(baseUsers()) });
+  const mw = validateBody(patchMeSchema);
+  const runMw = (body) => new Promise((resolve) => {
+    const req = { body };
+    const res = { statusCode: 200, payload: null, status(c) { this.statusCode = c; return this; }, json(p) { this.payload = p; return this; } };
+    mw(req, res, () => resolve({ req, res, next: true }));
+    resolve({ req, res, next: false });
+  });
+
+  for (const key of ['crimson', 'citrus', 'violet', 'slate']) {
+    const res = await svc.patchMe('u-1', { colorTemplate: key });
+    assert.equal(res.colorTemplate, key);
+    const mwRes = await runMw({ colorTemplate: key });
+    assert.equal(mwRes.next, true);
+    assert.equal(mwRes.req.body.colorTemplate, key);
+  }
+
+  await assert.rejects(svc.patchMe('u-1', { colorTemplate: 'rainbow' }), (e) => e.status === 400);
+  const badMw = await runMw({ colorTemplate: 'rainbow' });
+  assert.equal(badMw.next, false);
+  assert.equal(badMw.res.statusCode, 400);
+});
