@@ -4,6 +4,7 @@
 // It is intentionally self-contained: routes import `validateBody`/`validateQuery`.
 
 import { z } from 'zod';
+import { SECURITY_QUESTION_KEYS } from '../models/User.js';
 
 export const USERNAME_REGEX = /^[a-z0-9_]{3,24}$/;
 export const COLOR_TEMPLATES = [
@@ -33,7 +34,15 @@ export const patchMeSchema = strictObject({
   displayName: z.string().trim().max(60).transform((value) => (value === '' ? null : value)).optional(),
   username: z.string().regex(USERNAME_REGEX, 'username must match /^[a-z0-9_]{3,24}$/').optional(),
   colorTemplate: z.enum(COLOR_TEMPLATES).optional(),
-});
+  securityQuestionKey: z.enum(SECURITY_QUESTION_KEYS).optional(),
+  securityAnswer: z.string().trim().min(2, 'securityAnswer must be at least 2 characters').max(100, 'securityAnswer must be at most 100 characters').optional(),
+}).refine(
+  (data) => (data.securityQuestionKey === undefined) === (data.securityAnswer === undefined),
+  {
+    message: 'Both securityQuestionKey and securityAnswer must be provided together',
+    path: ['securityAnswer'],
+  },
+);
 
 /** PATCH /api/admin/students/:id — strict: email/unknown keys -> 400. */
 export const patchAdminStudentSchema = strictObject({

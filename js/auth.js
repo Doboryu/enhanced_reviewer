@@ -95,7 +95,7 @@ function resolveWebsite(website) {
 /* Compatibility bridge for page modules that probe window.mlAuth (e.g. progress sync). */
 try {
   if (typeof window !== 'undefined') {
-    window.mlAuth = { API_BASE, getAccessToken, getCurrentUser, getMe, login, register, logout, refresh, patchMe, googleAuthUrl, honeypotValue };
+    window.mlAuth = { API_BASE, getAccessToken, getCurrentUser, getMe, login, register, logout, refresh, patchMe, forgotQuestion, forgotReset, googleAuthUrl, honeypotValue };
   }
 } catch (e) { /* ignore */ }
 
@@ -264,24 +264,47 @@ async function handleAuthSuccess(res, fallbackMsg, epoch) {
   return user;
 }
 
-/** POST /api/auth/login {email,password,website,rememberMe} → user summary. Throws Error(.status,.message) on failure. */
-export async function login(email, password, website, rememberMe = true) {
+/** POST /api/auth/login {identifier,password,website,rememberMe} → user summary. Throws Error(.status,.message) on failure. */
+export async function login(identifier, password, website, rememberMe = true) {
   const epoch = ++authEpoch;
   refreshPromise = null;
   mePromise = null;
-  const res = await request('POST', '/api/auth/login', { email, password, website: resolveWebsite(website), rememberMe: rememberMe !== false });
-  return handleAuthSuccess(res, 'Could not sign in. Please check your email and password.', epoch);
+  const body = {
+    identifier,
+    ...(String(identifier || '').includes('@') ? { email: identifier } : {}),
+    password,
+    website: resolveWebsite(website),
+    rememberMe: rememberMe !== false,
+  };
+  const res = await request('POST', '/api/auth/login', body);
+  return handleAuthSuccess(res, 'Could not sign in. Please check your username/email and password.', epoch);
 }
 
-/** POST /api/auth/register {email,password,displayName?,website,rememberMe} → user summary. Throws on failure. */
-export async function register(email, password, displayName, website, rememberMe = true) {
+/** POST /api/auth/register {identifier,password,displayName?,website,rememberMe,securityQuestionKey?,securityAnswer?} → user summary. Throws on failure. */
+export async function register(identifier, password, displayName, website, rememberMe = true, securityQuestionKey, securityAnswer) {
   const epoch = ++authEpoch;
   refreshPromise = null;
   mePromise = null;
-  const body = { email, password, website: resolveWebsite(website), rememberMe: rememberMe !== false };
+  const body = { identifier, password, website: resolveWebsite(website), rememberMe: rememberMe !== false };
   if (displayName) body.displayName = displayName;
+  if (securityQuestionKey) body.securityQuestionKey = securityQuestionKey;
+  if (typeof securityAnswer === 'string' && securityAnswer.trim()) body.securityAnswer = securityAnswer.trim();
   const res = await request('POST', '/api/auth/register', body);
   return handleAuthSuccess(res, 'Could not create your account. Please try again.', epoch);
+}
+
+/** POST /api/auth/forgot/question {identifier,website} → {questionKey,questionText}. Throws on failure. */
+export async function forgotQuestion(identifier, website) {
+  const res = await request('POST', '/api/auth/forgot/question', { identifier, website: resolveWebsite(website) });
+  if (!res.ok) throw makeApiError(res.status, res.data, 'No security question is set for this account — please contact the admin.');
+  return res.data;
+}
+
+/** POST /api/auth/forgot/reset {identifier,securityAnswer,newPassword,website} → {ok:true}. Throws on failure. */
+export async function forgotReset(identifier, securityAnswer, newPassword, website) {
+  const res = await request('POST', '/api/auth/forgot/reset', { identifier, securityAnswer, newPassword, website: resolveWebsite(website) });
+  if (!res.ok) throw makeApiError(res.status, res.data, 'Could not reset your password. Please check your answer and try again.');
+  return res.data;
 }
 
 /** PATCH /api/me {displayName?,username?,colorTemplate?} → updated user. Throws on failure (409 duplicate username). */

@@ -10,6 +10,10 @@
 //   update(id, patch) -> updated user (if it returns null/undefined, we refetch)
 //   listAll()/findAll()/listUsers() -> user[]   (used by adminService)
 
+import bcrypt from 'bcrypt';
+import { SECURITY_QUESTION_KEYS } from '../models/User.js';
+import { normalizeSecurityAnswer } from './authService.js';
+
 export const USERNAME_REGEX = /^[a-z0-9_]{3,24}$/;
 export const COLOR_TEMPLATES = [
   'classic',
@@ -25,7 +29,7 @@ export const COLOR_TEMPLATES = [
   'violet',
   'slate',
 ];
-const PATCHABLE_FIELDS = ['displayName', 'username', 'colorTemplate'];
+const PATCHABLE_FIELDS = ['displayName', 'username', 'colorTemplate', 'securityQuestionKey', 'securityAnswer'];
 
 /** Error carrying both .status and .statusCode (agent 1's errorHandler may read either). */
 export class HttpError extends Error {
@@ -49,6 +53,8 @@ export function toPublicUser(user, { includeCreatedAt = false } = {}) {
     displayName: typeof user.displayName === 'string' ? user.displayName : null,
     role: user.role ?? 'student',
     colorTemplate: user.colorTemplate ?? 'classic',
+    hasSecurityQuestion: Boolean(user.securityQuestionKey),
+    securityQuestionKey: user.securityQuestionKey ?? null,
   };
   if (includeCreatedAt) {
     out.createdAt = user.createdAt instanceof Date
@@ -191,11 +197,30 @@ export function validatePatchMe(patch) {
     }
     clean.colorTemplate = patch.colorTemplate;
   }
+  const hasSecKey = patch.securityQuestionKey !== undefined;
+  const hasSecAns = patch.securityAnswer !== undefined;
+  if (hasSecKey || hasSecAns) {
+    if (!hasSecKey || !hasSecAns) {
+      throw validationError('Both securityQuestionKey and securityAnswer must be provided together');
+    }
+    if (!SECURITY_QUESTION_KEYS.includes(patch.securityQuestionKey)) {
+      throw validationError(`securityQuestionKey must be one of: ${SECURITY_QUESTION_KEYS.join(', ')}`);
+    }
+    if (typeof patch.securityAnswer !== 'string') {
+      throw validationError('securityAnswer must be a string');
+    }
+    const normAns = normalizeSecurityAnswer(patch.securityAnswer);
+    if (normAns.length < 2 || normAns.length > 100) {
+      throw validationError('securityAnswer must be between 2 and 100 characters');
+    }
+    clean.securityQuestionKey = patch.securityQuestionKey;
+    clean.securityAnswer = normAns;
+  }
   if (!Object.keys(clean).length) throw validationError('No updatable fields provided');
   return clean;
 }
 
-export function createProfileService({ userRepo } = {}) {
+export function createProfileService({ userRepo, bcryptRounds = 12 } = {}) {
   let repoPromise = null;
   const repo = () => {
     if (userRepo) return Promise.resolve(wrapUserRepo(userRepo));
@@ -222,6 +247,10 @@ export function createProfileService({ userRepo } = {}) {
         if (taken && !sameId(taken.id ?? taken._id, existingUser.id ?? existingUser._id)) {
           throw new HttpError(409, 'Username is already taken', 'USERNAME_TAKEN');
         }
+      }
+      if (clean.securityAnswer !== undefined) {
+        clean.securityAnswerHash = await bcrypt.hash(clean.securityAnswer, bcryptRounds);
+        delete clean.securityAnswer;
       }
       const updated = await r.update(userId, clean);
       if (!updated) throw new HttpError(404, 'User not found', 'NOT_FOUND');

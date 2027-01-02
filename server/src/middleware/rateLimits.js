@@ -19,7 +19,7 @@ export function normalizeEmailKey(value) {
 export function emailKey(req) {
   const body = req?.body;
   if (!body || typeof body !== 'object') return '';
-  return normalizeEmailKey(body.email);
+  return normalizeEmailKey(body.identifier || body.email);
 }
 
 function expandIpv6(ip) {
@@ -162,6 +162,15 @@ export const credentialLimiter = createLimiter({
   limit: 10,
   keyGenerator: ipEmailKeyGenerator,
 });
+export const forgotLimiter = createLimiter({
+  limit: 5,
+  keyGenerator: ipEmailKeyGenerator,
+});
+export const forgotIpLimiter = createLimiter({
+  limit: 15,
+  windowMs: HOUR_MS,
+  keyGenerator: ipKeyGenerator,
+});
 
 export default {
   apiLimiter,
@@ -169,6 +178,8 @@ export default {
   registerLimiter,
   progressWriteLimiter,
   credentialLimiter,
+  forgotLimiter,
+  forgotIpLimiter,
   ipKeyGenerator,
   ipEmailKeyGenerator,
   emailKey,

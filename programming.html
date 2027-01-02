@@ -17,9 +17,9 @@
     if (['classic', 'sky', 'ocean', 'forest', 'berry', 'sunset', 'sepia', 'mono', 'crimson', 'citrus', 'violet', 'slate'].indexOf(colorTemplate) !== -1) document.documentElement.setAttribute('data-color', colorTemplate);
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/tokens.css?v=14">
-<link rel="stylesheet" href="css/base.css?v=14">
-<link rel="stylesheet" href="css/programming.css?v=14">
+<link rel="stylesheet" href="css/tokens.css?v=15">
+<link rel="stylesheet" href="css/base.css?v=15">
+<link rel="stylesheet" href="css/programming.css?v=15">
 </head>
 <body><a class="skip-link" href="#mainContent">Skip to content</a>
 
@@ -206,12 +206,9 @@
     <form id="authForm" class="auth-form">
       <div class="auth-panel" id="authPanel" data-dir="to-login">
         <div class="auth-field">
-          <label class="auth-label" for="authEmail">Email</label>
-          <input class="auth-input" id="authEmail" name="email" type="email" required autocomplete="email">
-        </div>
-        <div class="auth-field" id="authNameRow" hidden>
-          <label class="auth-label" for="authName">Display name (optional)</label>
-          <input class="auth-input" id="authName" name="displayName" type="text" autocomplete="name" maxlength="60">
+          <label class="auth-label" for="authEmail">Username or email</label>
+          <input class="auth-input" id="authEmail" name="identifier" type="text" required autocomplete="username" placeholder="username or you@example.com">
+          <p class="auth-hint" id="authIdHint" hidden>Use a username (3–24 letters, numbers, underscores) or your email.</p>
         </div>
       <div class="auth-field">
         <label class="auth-label" for="authPassword">Password</label>
@@ -224,7 +221,22 @@
         <label class="auth-label" for="authConfirm">Confirm password</label>
         <input class="auth-input" id="authConfirm" name="confirmPassword" type="password" autocomplete="new-password">
       </div>
+      <div class="auth-field" id="authSecRow" hidden>
+        <label class="auth-label" for="authSecQuestion">Security question (for password recovery)</label>
+        <select class="auth-input auth-select" id="authSecQuestion" name="securityQuestionKey">
+          <option value="">Choose a security question…</option>
+          <option value="pet">What was the name of your first pet?</option>
+          <option value="school">What was the name of your elementary school?</option>
+          <option value="food">What is your favorite comfort food?</option>
+          <option value="city">In what city were you born?</option>
+          <option value="teacher">What was the last name of your favorite teacher?</option>
+          <option value="game">What was the first video game or board game you loved?</option>
+        </select>
+        <label class="auth-label" for="authSecAnswer" style="margin-top:10px">Your answer</label>
+        <input class="auth-input" id="authSecAnswer" name="securityAnswer" type="text" maxlength="100" autocomplete="off" placeholder="Short, memorable answer">
+      </div>
       <label class="auth-remember" id="authRememberRow" for="authRemember"><input type="checkbox" id="authRemember" checked><span>Remember me on this device</span></label>
+      <button type="button" class="auth-forgot-link" id="authForgotLink">Forgot password?</button>
       <ul class="pw-checklist" id="pwChecklist" hidden>
         <li data-rule="length">At least 8 characters</li>
         <li data-rule="upper">One uppercase letter</li>
@@ -233,11 +245,50 @@
         <li data-rule="symbol">One symbol (!@#$%^&amp;*)</li>
         <li data-rule="match">Passwords match</li>
       </ul>
+        <p id="authSuccess" class="auth-success" role="status" aria-live="polite" hidden></p>
         <p id="authError" class="auth-error" role="alert" hidden></p>
         <button class="btn btn-primary auth-submit" id="authSubmit" type="submit">Sign in</button>
       </div>
       <div class="hp-field" aria-hidden="true"><label>Website<input id="authWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
     </form>
+    <div class="forgot-panel" id="forgotPanel" hidden>
+      <h3 class="auth-mode-title" id="forgotTitle">Reset your password</h3>
+      <p class="auth-hint">Enter your username or email to answer your security question.</p>
+      <div class="auth-field">
+        <label class="auth-label" for="forgotIdentifier">Username or email</label>
+        <input class="auth-input" id="forgotIdentifier" type="text" autocomplete="username" placeholder="username or you@example.com">
+      </div>
+      <button type="button" class="btn btn-primary auth-submit" id="forgotFindBtn">Find security question</button>
+      <div class="forgot-step2" id="forgotStep2" hidden>
+        <div class="forgot-question-box">
+          <p class="auth-label">Security question</p>
+          <p id="forgotQuestionText"></p>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="forgotAnswer">Your answer</label>
+          <input class="auth-input" id="forgotAnswer" type="text" maxlength="100" autocomplete="off" placeholder="Enter your answer">
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="forgotNewPw">New password</label>
+          <input class="auth-input" id="forgotNewPw" type="password" autocomplete="new-password">
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="forgotConfirmPw">Confirm new password</label>
+          <input class="auth-input" id="forgotConfirmPw" type="password" autocomplete="new-password">
+        </div>
+        <ul class="pw-checklist" id="forgotPwChecklist">
+          <li data-rule="length">At least 8 characters</li>
+          <li data-rule="upper">One uppercase letter</li>
+          <li data-rule="lower">One lowercase letter</li>
+          <li data-rule="digit">One number</li>
+          <li data-rule="symbol">One symbol (!@#$%^&amp;*)</li>
+          <li data-rule="match">Passwords match</li>
+        </ul>
+        <button type="button" class="btn btn-primary auth-submit" id="forgotResetBtn">Reset password</button>
+      </div>
+      <p id="forgotError" class="auth-error" role="alert" hidden></p>
+      <button type="button" class="auth-forgot-link" id="forgotBackBtn">← Back to sign in</button>
+    </div>
   </div>
 </div>
 
@@ -254,7 +305,11 @@
         <input class="profile-input" id="profileName" name="displayName" type="text" autocomplete="name" maxlength="60">
       </div>
       <div class="profile-field">
-        <label class="profile-label" for="profileUsername">Username</label>
+        <div class="profile-label-row">
+          <label class="profile-label" for="profileUsername">Username / Email</label>
+          <button type="button" class="info-help-btn" id="profileUsernameInfoBtn" aria-label="Why username or email is needed" aria-expanded="false" aria-controls="profileUsernameInfo" title="Why is this needed? Click for details">?</button>
+        </div>
+        <div class="profile-info-pop" id="profileUsernameInfo" hidden>Your username (or your email, if you signed up with one) is used to sign in, keep your progress synced across devices, and look up your security question if you ever forget your password.</div>
         <input class="profile-input" id="profileUsername" name="username" type="text" autocomplete="username" maxlength="24" aria-describedby="profileUsernameHint">
         <p class="profile-hint" id="profileUsernameHint">Letters, numbers, underscores — 3 to 24 characters</p>
       </div>
@@ -265,16 +320,36 @@
           <button type="button" class="template-swatch" data-template="sky" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#DCEBFF"></span><span class="template-chip" style="background:#0B1D42"></span><span class="template-chip" style="background:#1D4ED8"></span></span><span class="template-label">Cyber Cobalt</span></button>
           <button type="button" class="template-swatch" data-template="ocean" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#C8F2FA"></span><span class="template-chip" style="background:#062A36"></span><span class="template-chip" style="background:#007A99"></span></span><span class="template-label">Lagoon Cyan</span></button>
           <button type="button" class="template-swatch" data-template="forest" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#DCEAC0"></span><span class="template-chip" style="background:#1D290D"></span><span class="template-chip" style="background:#4D7C0F"></span></span><span class="template-label">Matcha Moss</span></button>
-          <button type="button" class="template-swatch" data-template="berry" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F2DDF5"></span><span class="template-chip" style="background:#2C0E3A"></span><span class="template-chip" style="background:#A21CAF"></span></span><span class="template-label">Synthwave Orchid</span></button>
+          <button type="button" class="template-swatch" data-template="berry" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F2DDF5"></span><span class="template-chip" style="background:#2C0E3A"></span><span class="template-chip" style="background:#A21CAF"></span></span><span class="template-label">Berry Blossom</span></button>
           <button type="button" class="template-swatch" data-template="sunset" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FFDAB8"></span><span class="template-chip" style="background:#381606"></span><span class="template-chip" style="background:#C2410C"></span></span><span class="template-label">Tangerine Pop</span></button>
           <button type="button" class="template-swatch" data-template="sepia" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#E2DED7"></span><span class="template-chip" style="background:#171614"></span><span class="template-chip" style="background:#B91C1C"></span></span><span class="template-label">Vintage Newsprint</span></button>
           <button type="button" class="template-swatch" data-template="mono" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FFFFFF"></span><span class="template-chip" style="background:#09090B"></span><span class="template-chip" style="background:#27272A"></span></span><span class="template-label">Noir Ink</span></button>
           <button type="button" class="template-swatch" data-template="crimson" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#F7CFD9"></span><span class="template-chip" style="background:#380A18"></span><span class="template-chip" style="background:#BE123C"></span></span><span class="template-label">Crimson Velvet</span></button>
-          <button type="button" class="template-swatch" data-template="citrus" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FAF3BE"></span><span class="template-chip" style="background:#292205"></span><span class="template-chip" style="background:#8F6400"></span></span><span class="template-label">Lemon Zest</span></button>
+          <button type="button" class="template-swatch" data-template="citrus" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#FAF3BE"></span><span class="template-chip" style="background:#292205"></span><span class="template-chip" style="background:#8F6400"></span></span><span class="template-label">Rex Incognito</span></button>
           <button type="button" class="template-swatch" data-template="violet" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#D8CEFF"></span><span class="template-chip" style="background:#191042"></span><span class="template-chip" style="background:#6D28D9"></span></span><span class="template-label">Ultraviolet</span></button>
           <button type="button" class="template-swatch" data-template="slate" aria-pressed="false"><span class="template-chips" aria-hidden="true"><span class="template-chip" style="background:#CEDAE6"></span><span class="template-chip" style="background:#111820"></span><span class="template-chip" style="background:#84CC16"></span></span><span class="template-label">Steel Lime</span></button>
         </div>
       </fieldset>
+      <div class="profile-sec-section">
+        <p class="profile-label">Account recovery (security question)</p>
+        <p class="profile-hint" id="profileSecHint">Not set yet — add one to recover your account if you forget your password.</p>
+        <div class="profile-field">
+          <label class="profile-label" for="profileSecQuestion">Security question</label>
+          <select class="profile-input profile-select" id="profileSecQuestion" name="securityQuestionKey">
+            <option value="">Keep current / choose question…</option>
+            <option value="pet">What was the name of your first pet?</option>
+            <option value="school">What was the name of your elementary school?</option>
+            <option value="food">What is your favorite comfort food?</option>
+            <option value="city">In what city were you born?</option>
+            <option value="teacher">What was the last name of your favorite teacher?</option>
+            <option value="game">What was the first video game or board game you loved?</option>
+          </select>
+        </div>
+        <div class="profile-field">
+          <label class="profile-label" for="profileSecAnswer">New answer</label>
+          <input class="profile-input" id="profileSecAnswer" name="securityAnswer" type="text" maxlength="100" autocomplete="off" placeholder="Enter answer to set or update">
+        </div>
+      </div>
         </div>
         <div class="template-preview" id="templatePreview" data-preview="classic" aria-hidden="true">
           <p class="preview-label">Preview</p>
@@ -331,6 +406,6 @@
   </div>
 </div>
 
-<script type="module" src="js/programming.js?v=14"></script>
+<script type="module" src="js/programming.js?v=15"></script>
 </body>
 </html>

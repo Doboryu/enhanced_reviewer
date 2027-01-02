@@ -151,7 +151,7 @@
   --on-accent: #15290C;
 }
 
-/* ---------- 5. Synthwave Orchid (berry) ---------- */
+/* ---------- 5. Berry Blossom (berry) ---------- */
 :root[data-color="berry"] {
   --paper: #F2DDF5;
   --paper-soft: #FAEEFC;
@@ -316,7 +316,7 @@
   --on-accent: #2E0914;
 }
 
-/* ---------- 10. Lemon Zest (citrus) ---------- */
+/* ---------- 10. Rex Incognito (citrus) ---------- */
 :root[data-color="citrus"] {
   --paper: #FAF3BE;
   --paper-soft: #FDF9DC;

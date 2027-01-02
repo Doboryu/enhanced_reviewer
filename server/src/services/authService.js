@@ -1,6 +1,14 @@
 import bcrypt from 'bcrypt';
 import crypto from 'node:crypto';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../middleware/authGuard.js';
+import { SECURITY_QUESTIONS, SECURITY_QUESTION_KEYS } from '../models/User.js';
+
+export { SECURITY_QUESTIONS, SECURITY_QUESTION_KEYS };
+
+export function normalizeSecurityAnswer(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 export class AuthError extends Error {
   constructor(message, status = 400, code) {
@@ -67,10 +75,12 @@ export function normalizeUserRepo(rawInput) {
   const findById = pickMethod(raw, ['findById', 'getById', 'findOneById']);
   const findByIdForAuth = pickMethod(raw, ['findByIdForAuth']);
   const findByUsername = pickMethod(raw, ['findByUsername', 'getByUsername', 'findOneByUsername']);
+  const findByUsernameForAuth = pickMethod(raw, ['findByUsernameForAuth']);
   const findByGoogleId = pickMethod(raw, ['findByGoogleId', 'getByGoogleId', 'findOneByGoogleId']);
   const create = pickMethod(raw, ['create', 'createUser', 'insert', 'add']);
   const countUsers = pickMethod(raw, ['countUsers', 'count', 'countDocuments']);
   const updateById = pickMethod(raw, ['updateById', 'updateFields', 'update', 'updateUser', 'findByIdAndUpdate']);
+  const updatePassword = pickMethod(raw, ['updatePassword']);
   const setRefresh = pickMethod(raw, ['setRefreshTokenHash', 'updateRefreshTokenHash', 'setRefreshHash']);
   const clearRefresh = pickMethod(raw, ['clearRefreshTokenHash', 'clearRefreshHash']);
 
@@ -96,6 +106,7 @@ export function normalizeUserRepo(rawInput) {
     findById: wrap(findById),
     findByIdForAuth: findByIdForAuth ? wrap(findByIdForAuth) : null,
     findByUsername: wrap(findByUsername),
+    findByUsernameForAuth: findByUsernameForAuth ? wrap(findByUsernameForAuth) : null,
     findByGoogleId: wrap(findByGoogleId),
     async create(data) {
       return create(data);
@@ -104,6 +115,11 @@ export function normalizeUserRepo(rawInput) {
     async updateById(id, patch) {
       if (!updateById) throw new Error('userRepo has no updateById/updateFields/update method');
       return (await updateById(id, patch)) ?? null;
+    },
+    async updatePassword(id, passwordHash) {
+      if (updatePassword) return (await updatePassword(id, passwordHash)) ?? null;
+      await normalized.updateById(id, { passwordHash });
+      return normalized.setRefreshTokenHash(id, null);
     },
     async setRefreshTokenHash(id, hash) {
       if (hash === null && clearRefresh) return (await clearRefresh(id)) ?? null;
@@ -145,11 +161,13 @@ export function toPublicUser(user) {
   if (!user) return null;
   return {
     id: String(user.id ?? user._id ?? ''),
-    email: user.email,
+    email: user.email ?? null,
     username: user.username,
     displayName: user.displayName ?? null,
     role: user.role ?? 'student',
     colorTemplate: user.colorTemplate ?? 'classic',
+    hasSecurityQuestion: Boolean(user.securityQuestionKey),
+    securityQuestionKey: user.securityQuestionKey ?? null,
   };
 }
 
@@ -239,10 +257,24 @@ function validateCredentials(email, password) {
     throw lastErr;
   }
 
-  async function register(email, password, opts = {}) {
-    const normalized = normalizeEmail(email);
-    if (!normalized || !EMAIL_RE.test(normalized) || normalized.length > 254) {
-      throw new AuthError('A valid email is required', 400, 'INVALID_EMAIL');
+  async function register(identifier, password, opts = {}) {
+    const rawId = typeof identifier === 'string' ? identifier.trim() : '';
+    const isEmail = rawId.includes('@');
+    let normalized = '';
+    if (isEmail) {
+      normalized = normalizeEmail(rawId);
+      if (!normalized || !EMAIL_RE.test(normalized) || normalized.length > 254) {
+        throw new AuthError('A valid email is required', 400, 'INVALID_EMAIL');
+      }
+    } else {
+      normalized = rawId.toLowerCase();
+      if (!normalized || !USERNAME_RE.test(normalized)) {
+        throw new AuthError(
+          'Enter a valid username (3-24 lowercase letters, numbers, or underscores) or email',
+          400,
+          'INVALID_IDENTIFIER',
+        );
+      }
     }
     const rules = passwordChecklist(password);
     if (!Object.values(rules).every(Boolean)) {
@@ -265,31 +297,87 @@ function validateCredentials(email, password) {
       }
       displayName = trimmed || null;
     }
-    if (await repo.findByEmail(normalized)) {
-      throw new AuthError('An account with this email already exists', 409, 'EMAIL_TAKEN');
+    const hasSecKey = opts?.securityQuestionKey !== undefined && opts?.securityQuestionKey !== null && opts?.securityQuestionKey !== '';
+    const hasSecAns = opts?.securityAnswer !== undefined && opts?.securityAnswer !== null && opts?.securityAnswer !== '';
+    let securityQuestionKey;
+    let normalizedSecAnswer;
+    if (opts?.requireSecurityQuestion || hasSecKey || hasSecAns) {
+      if (!SECURITY_QUESTION_KEYS.includes(opts?.securityQuestionKey)) {
+        throw new AuthError('Please choose a valid security question', 400, 'INVALID_SECURITY_QUESTION');
+      }
+      normalizedSecAnswer = normalizeSecurityAnswer(opts?.securityAnswer);
+      if (normalizedSecAnswer.length < 2 || normalizedSecAnswer.length > 100) {
+        throw new AuthError('Security answer must be between 2 and 100 characters', 400, 'INVALID_SECURITY_ANSWER');
+      }
+      securityQuestionKey = opts.securityQuestionKey;
+    }
+    if (isEmail) {
+      if (await repo.findByEmail(normalized)) {
+        throw new AuthError('An account with this email already exists', 409, 'EMAIL_TAKEN');
+      }
+    } else if (await repo.findByUsername(normalized)) {
+      throw new AuthError('Username is already taken', 409, 'USERNAME_TAKEN');
     }
     await assertRegistrationOpen();
     const passwordHash = await bcrypt.hash(password, bcryptRounds);
-    const user = await createWithUniqueUsername(async () => ({
-      email: normalized,
-      passwordHash,
-      username: await uniqueUsernameForEmail(normalized),
-      displayName,
-      role: 'student',
-      colorTemplate: 'classic',
-      refreshTokenHash: null,
-    }));
+    const securityFields = securityQuestionKey
+      ? {
+          securityQuestionKey,
+          securityAnswerHash: await bcrypt.hash(normalizedSecAnswer, bcryptRounds),
+        }
+      : {};
+    let user;
+    if (isEmail) {
+      user = await createWithUniqueUsername(async () => ({
+        email: normalized,
+        passwordHash,
+        username: await uniqueUsernameForEmail(normalized),
+        displayName,
+        role: 'student',
+        colorTemplate: 'classic',
+        refreshTokenHash: null,
+        ...securityFields,
+      }));
+    } else {
+      try {
+        user = await repo.create({
+          passwordHash,
+          username: normalized,
+          displayName,
+          role: 'student',
+          colorTemplate: 'classic',
+          refreshTokenHash: null,
+          ...securityFields,
+        });
+      } catch (err) {
+        if (isDuplicateKeyError(err)) {
+          throw new AuthError('Username is already taken', 409, 'USERNAME_TAKEN');
+        }
+        throw err;
+      }
+    }
     return issueTokens(user, { remember: opts.remember });
   }
 
-  async function login(email, password, opts = {}) {
-    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+  async function findUserByIdentifierForAuth(identifier) {
+    const rawId = typeof identifier === 'string' ? identifier.trim() : '';
+    if (!rawId) return null;
+    const normalized = rawId.toLowerCase();
+    if (normalized.includes('@')) {
+      return repo.findByEmailForAuth
+        ? repo.findByEmailForAuth(normalized)
+        : repo.findByEmail(normalized);
+    }
+    return repo.findByUsernameForAuth
+      ? repo.findByUsernameForAuth(normalized)
+      : repo.findByUsername(normalized);
+  }
+
+  async function login(identifier, password, opts = {}) {
+    if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier.trim() || !password) {
       throw new AuthError('Email and password are required', 400, 'MISSING_CREDENTIALS');
     }
-    const normalized = normalizeEmail(email);
-    const user = repo.findByEmailForAuth
-      ? await repo.findByEmailForAuth(normalized)
-      : await repo.findByEmail(normalized);
+    const user = await findUserByIdentifierForAuth(identifier);
     // Constant-time-ish: always run a bcrypt compare, even for unknown or
     // Google-only accounts (no passwordHash), against a dummy hash.
     const hash = user?.passwordHash || (await dummyHash());
@@ -298,6 +386,61 @@ function validateCredentials(email, password) {
       throw new AuthError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
     }
     return issueTokens(user, { remember: opts.remember });
+  }
+
+  async function getForgotQuestion(identifier) {
+    const rawId = typeof identifier === 'string' ? identifier.trim() : '';
+    if (!rawId) {
+      throw new AuthError('Username or email is required', 400, 'INVALID_IDENTIFIER');
+    }
+    const normalized = rawId.toLowerCase();
+    const user = normalized.includes('@')
+      ? await repo.findByEmail(normalized)
+      : await repo.findByUsername(normalized);
+    const key = user?.securityQuestionKey;
+    if (!user || !key || !SECURITY_QUESTIONS[key]) {
+      throw new AuthError(
+        'No security question is set for this account — please contact the admin.',
+        404,
+        'NO_SECURITY_QUESTION',
+      );
+    }
+    return { questionKey: key, questionText: SECURITY_QUESTIONS[key] };
+  }
+
+  async function resetPasswordWithSecurityAnswer(identifier, securityAnswer, newPassword) {
+    const rawId = typeof identifier === 'string' ? identifier.trim() : '';
+    if (!rawId) {
+      throw new AuthError('Username or email is required', 400, 'INVALID_IDENTIFIER');
+    }
+    const rules = passwordChecklist(newPassword);
+    if (!Object.values(rules).every(Boolean)) {
+      const err = new AuthError(
+        'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a symbol',
+        400,
+        'PASSWORD_WEAK',
+      );
+      err.details = rules;
+      throw err;
+    }
+    const normAnswer = normalizeSecurityAnswer(securityAnswer);
+    const user = await findUserByIdentifierForAuth(rawId);
+    if (!user || !user.securityQuestionKey || !user.securityAnswerHash) {
+      // Constant-time-ish dummy compare before returning 404.
+      await bcrypt.compare(normAnswer || 'dummy', await dummyHash()).catch(() => false);
+      throw new AuthError(
+        'No security question is set for this account — please contact the admin.',
+        404,
+        'NO_SECURITY_QUESTION',
+      );
+    }
+    const ok = normAnswer.length >= 2 && (await bcrypt.compare(normAnswer, user.securityAnswerHash).catch(() => false));
+    if (!ok) {
+      throw new AuthError('Incorrect security answer', 401, 'INVALID_SECURITY_ANSWER');
+    }
+    const passwordHash = await bcrypt.hash(newPassword, bcryptRounds);
+    await repo.updatePassword(String(user.id ?? user._id ?? ''), passwordHash);
+    return { ok: true };
   }
 
   async function refresh(rawToken) {
@@ -369,6 +512,8 @@ function validateCredentials(email, password) {
     login,
     refresh,
     logout,
+    getForgotQuestion,
+    resetPasswordWithSecurityAnswer,
     issueForGoogleUser,
     issueTokensForUser,
     issueForUser: issueTokensForUser,
@@ -415,6 +560,9 @@ export const authService = {
   login: (...args) => getDefaultAuthService().then((s) => s.login(...args)),
   refresh: (...args) => getDefaultAuthService().then((s) => s.refresh(...args)),
   logout: (...args) => getDefaultAuthService().then((s) => s.logout(...args)),
+  getForgotQuestion: (...args) => getDefaultAuthService().then((s) => s.getForgotQuestion(...args)),
+  resetPasswordWithSecurityAnswer: (...args) =>
+    getDefaultAuthService().then((s) => s.resetPasswordWithSecurityAnswer(...args)),
   issueForGoogleUser: (...args) => getDefaultAuthService().then((s) => s.issueForGoogleUser(...args)),
   issueTokensForUser: (...args) => getDefaultAuthService().then((s) => s.issueTokensForUser(...args)),
   issueForUser: (...args) => getDefaultAuthService().then((s) => s.issueTokensForUser(...args)),

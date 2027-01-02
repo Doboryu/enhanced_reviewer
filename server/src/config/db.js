@@ -1,6 +1,34 @@
 import mongoose from 'mongoose';
+import User from '../models/User.js';
 
 let listenersAttached = false;
+let emailIndexChecked = false;
+
+/**
+ * One-time safe migration: if an existing `email_1` index lacks
+ * `partialFilterExpression` (from when email was required+unique),
+ * drop it and sync indexes so username-only accounts never collide.
+ * Non-fatal: logs a warning on error without blocking server boot.
+ */
+async function ensurePartialEmailIndex() {
+  if (emailIndexChecked) return;
+  emailIndexChecked = true;
+  try {
+    const indexes = await User.collection.indexes();
+    const emailIdx = indexes.find((idx) => idx.name === 'email_1');
+    if (emailIdx && !emailIdx.partialFilterExpression) {
+      console.log('Migrating users.email_1 index to partial unique index...');
+      await User.collection.dropIndex('email_1');
+      await User.syncIndexes();
+      console.log('Migrated users.email_1 index successfully.');
+    }
+  } catch (err) {
+    // NamespaceNotFound (code 26) is expected on a brand-new database.
+    if (err?.code !== 26 && err?.codeName !== 'NamespaceNotFound') {
+      console.warn(`Non-fatal email index migration check failed: ${err.message}`);
+    }
+  }
+}
 
 function attachListeners() {
   if (listenersAttached) return;
@@ -38,6 +66,8 @@ export async function connectDb(uri = process.env.MONGO_URI) {
   await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 10000,
   });
+
+  await ensurePartialEmailIndex();
 
   return mongoose.connection;
 }

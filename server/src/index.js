@@ -16,6 +16,8 @@ import {
   registerLimiter,
   progressWriteLimiter,
   credentialLimiter,
+  forgotLimiter,
+  forgotIpLimiter,
 } from './middleware/rateLimits.js';
 import { rejectInjection } from './middleware/securityGuard.js';
 
@@ -80,6 +82,8 @@ app.use('/api', apiLimiter);
 app.use('/api/auth', authLimiter);
 app.use('/api/auth/login', credentialLimiter);
 app.use('/api/auth/register', registerLimiter, credentialLimiter);
+app.use('/api/auth/forgot/question', forgotIpLimiter, forgotLimiter);
+app.use('/api/auth/forgot/reset', forgotIpLimiter, forgotLimiter);
 app.put('/api/progress/:subjectId/:term', progressWriteLimiter);
 
 // Injection guard on write surfaces, before routers.

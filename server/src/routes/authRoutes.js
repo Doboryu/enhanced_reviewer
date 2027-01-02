@@ -42,6 +42,28 @@ function withLoginHoneypot(handler) {
   };
 }
 
+function withForgotQuestionHoneypot(handler) {
+  return (req, res, next) => {
+    if (isHoneypotTripped(req.body)) {
+      return res.status(404).json(
+        errorBody('NO_SECURITY_QUESTION', 'No security question is set for this account — please contact the admin.'),
+      );
+    }
+    stripWebsite(req);
+    return handler(req, res, next);
+  };
+}
+
+function withForgotResetHoneypot(handler) {
+  return (req, res, next) => {
+    if (isHoneypotTripped(req.body)) {
+      return res.status(401).json(errorBody('INVALID_SECURITY_ANSWER', 'Incorrect security answer'));
+    }
+    stripWebsite(req);
+    return handler(req, res, next);
+  };
+}
+
 /**
  * Build the auth router (mounted at /api/auth by the app entry point).
  * Pass `{ authService }` to wire a custom/fake service (tests, smoke).
@@ -54,6 +76,8 @@ export function createAuthRoutes({ authService, controller } = {}) {
   const router = Router();
   router.post('/register', withRegisterHoneypot(c.register));
   router.post('/login', withLoginHoneypot(c.login));
+  router.post('/forgot/question', withForgotQuestionHoneypot(c.forgotQuestion));
+  router.post('/forgot/reset', withForgotResetHoneypot(c.forgotReset));
   router.post('/refresh', c.refresh);
   router.post('/logout', c.logout);
   router.get('/google/status', c.googleStatus);

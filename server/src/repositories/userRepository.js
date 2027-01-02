@@ -18,7 +18,7 @@ function normalizeUsername(username) {
 
 function applySelectOptions(query, { includePassword, includeSecrets } = {}) {
   if (includeSecrets) {
-    return query.select('+passwordHash +googleId +refreshTokenHash');
+    return query.select('+passwordHash +googleId +refreshTokenHash +securityAnswerHash');
   }
   if (includePassword) {
     return query.select('+passwordHash');
@@ -51,7 +51,13 @@ export async function findByEmail(email, options = {}) {
 
 export async function findByEmailForAuth(email) {
   return User.findOne({ email: normalizeEmail(email) }).select(
-    '+passwordHash +refreshTokenHash',
+    '+passwordHash +refreshTokenHash +securityAnswerHash',
+  );
+}
+
+export async function findByUsernameForAuth(username) {
+  return User.findOne({ username: normalizeUsername(username) }).select(
+    '+passwordHash +refreshTokenHash +securityAnswerHash',
   );
 }
 
@@ -77,7 +83,9 @@ export async function findById(id, options = {}) {
 }
 
 export async function findByIdForAuth(id) {
-  return User.findById(id).select('+passwordHash +googleId +refreshTokenHash');
+  return User.findById(id).select(
+    '+passwordHash +googleId +refreshTokenHash +securityAnswerHash',
+  );
 }
 
 export async function findByIdForAdmin(id) {
@@ -133,6 +141,14 @@ export async function clearRefreshHash(id) {
   );
 }
 
+export async function updatePassword(id, passwordHash) {
+  return User.findByIdAndUpdate(
+    id,
+    { $set: { passwordHash, refreshTokenHash: null } },
+    { new: true, runValidators: true },
+  );
+}
+
 export async function listStudents({ search, page, limit } = {}) {
   const safePage = clampPositiveInt(page, 1);
   const safeLimit = clampPositiveInt(limit, 20, 100);
@@ -172,11 +188,13 @@ export default {
   findByEmailForAuth,
   findByGoogleId,
   findByUsername,
+  findByUsernameForAuth,
   findById,
   findByIdForAuth,
   findByIdForAdmin,
   updateFields,
   setRefreshHash,
   clearRefreshHash,
+  updatePassword,
   listStudents,
 };

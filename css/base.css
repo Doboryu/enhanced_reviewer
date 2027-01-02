@@ -319,6 +319,7 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
 .profile-field[hidden],
 .form-field[hidden] { display: none; }
 #authForm label,
+#forgotPanel label,
 #profileModal label,
 .auth-field label,
 .profile-field label,
@@ -335,9 +336,15 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   color: var(--ink);
 }
 #authForm input,
+#authForm select,
+#forgotPanel input,
+#forgotPanel select,
 #profileModal input,
+#profileModal select,
 .auth-input,
+.auth-select,
 .profile-input,
+.profile-select,
 .form-input {
   width: 100%;
   min-height: 44px;
@@ -351,20 +358,50 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   border-radius: 0;
   transition: border-color .2s var(--ease), outline-color .2s var(--ease), background .2s var(--ease);
 }
+.auth-select,
+.profile-select,
+#authForm select,
+#forgotPanel select,
+#profileModal select {
+  cursor: pointer;
+}
+.auth-select option,
+.profile-select option,
+#authForm select option,
+#forgotPanel select option,
+#profileModal select option {
+  background: var(--paper);
+  color: var(--ink);
+}
 #authForm input:focus,
+#authForm select:focus,
+#forgotPanel input:focus,
+#forgotPanel select:focus,
 #profileModal input:focus,
+#profileModal select:focus,
 .auth-input:focus,
+.auth-select:focus,
 .profile-input:focus,
+.profile-select:focus,
 .form-input:focus {
   border-color: var(--accent-text);
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
 #authForm input::placeholder,
+#forgotPanel input::placeholder,
 #profileModal input::placeholder,
 .auth-input::placeholder,
 .profile-input::placeholder { color: var(--ink-faint); }
+.auth-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+  margin-top: 6px;
+}
+.auth-hint[hidden] { display: none; }
 #authError,
+#forgotError,
 #profileError,
 .auth-error,
 .profile-error {
@@ -377,9 +414,23 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   border: 1px solid var(--accent-text);
 }
 #authError[hidden],
+#forgotError[hidden],
 #profileError[hidden],
 .auth-error[hidden],
 .profile-error[hidden] { display: none; }
+#authSuccess,
+.auth-success {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper-soft);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+}
+#authSuccess[hidden],
+.auth-success[hidden] { display: none !important; }
 /* Subtle cold-start / server-status feedback inside auth modal */
 .auth-status-note {
   display: flex;
@@ -538,9 +589,10 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
 .auth-panel.is-enter { opacity: 0; transition: none; }
 .auth-panel.is-enter[data-dir="to-register"] { transform: translateX(12px); }
 .auth-panel.is-enter[data-dir="to-login"] { transform: translateX(-12px); }
-/* Display-name field expands/collapses in register mode */
+/* Display-name, confirm-password & security-question rows expand/collapse in register mode */
 #authNameRow,
-#authConfirmRow {
+#authConfirmRow,
+#authSecRow {
   max-height: 0;
   opacity: 0;
   overflow: hidden;
@@ -548,6 +600,60 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
 }
 #authNameRow.open,
 #authConfirmRow.open { max-height: 140px; opacity: 1; }
+#authSecRow { gap: 12px; }
+#authSecRow.open { max-height: 280px; opacity: 1; }
+.auth-forgot-link {
+  align-self: flex-end;
+  padding: 4px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color .2s var(--ease);
+}
+.auth-forgot-link:hover { color: var(--ink); }
+.auth-forgot-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+.auth-forgot-link[hidden] { display: none !important; }
+#forgotPanel,
+#forgotStep2 {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#forgotPanel { margin-top: 16px; }
+#forgotPanel[hidden],
+#forgotStep2[hidden] { display: none !important; }
+#forgotPanel .btn { width: 100%; justify-content: center; }
+.forgot-question-box {
+  padding: 12px 14px;
+  background: var(--paper-soft);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.forgot-back-btn:not(.btn) {
+  align-self: flex-start;
+  padding: 4px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color .2s var(--ease);
+}
+.forgot-back-btn:not(.btn):hover { color: var(--ink); }
+.forgot-back-btn:not(.btn):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .auth-divider {
   display: flex;
   align-items: center;
@@ -577,6 +683,62 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
 .profile-actions .btn { flex: 1 1 auto; justify-content: center; }
 .profile-note { font-size: 13px; line-height: 1.6; color: var(--ink-muted); }
 .profile-hint { font-size: 12px; line-height: 1.5; color: var(--ink-faint); margin-top: 6px; }
+.profile-label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#profileModal .profile-label-row .profile-label,
+.profile-label-row .profile-label { margin-bottom: 0; }
+.info-help-btn {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-muted);
+  background: var(--paper-soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  cursor: pointer;
+  transition: color .2s var(--ease), border-color .2s var(--ease), background .2s var(--ease);
+}
+.info-help-btn:hover,
+.info-help-btn[aria-expanded="true"] {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
+.info-help-btn:focus-visible {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.profile-info-pop {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--paper-soft);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent-text);
+  color: var(--ink-muted);
+}
+.profile-info-pop[hidden] { display: none !important; }
+.profile-sec-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: 2px;
+  border-top: 1px solid var(--line);
+}
+.profile-sec-section .profile-hint { margin-top: 0; }
 .template-picker { border: 0; margin: 0; padding: 0; min-width: 0; }
 .template-swatches {
   display: grid;
@@ -820,9 +982,15 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   .glass-card { padding: 20px; }
   .template-swatches { grid-template-columns: repeat(2, 1fr); }
   #authForm input,
+  #authForm select,
+  #forgotPanel input,
+  #forgotPanel select,
   #profileModal input,
+  #profileModal select,
   .auth-input,
+  .auth-select,
   .profile-input,
+  .profile-select,
   .form-input { font-size: 16px; } /* 16px stops iOS focus zoom */
   .profile-actions { flex-direction: column; }
   .profile-actions .btn { justify-content: center; }
@@ -830,6 +998,8 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
 @media (pointer: coarse) {
   .nav-user { min-height: 44px; }
   .template-swatch { min-height: 44px; }
+  .auth-forgot-link:not([hidden]),
+  .forgot-back-btn:not(.btn):not([hidden]) { min-height: 44px; display: inline-flex; align-items: center; }
   #authToggle,
   .auth-toggle { min-height: 44px; }
   #authGoogle,
@@ -935,15 +1105,24 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   .glass-toggle-track,
   .glass-toggle-track::after,
   #authForm input,
+  #authForm select,
+  #forgotPanel input,
+  #forgotPanel select,
   #profileModal input,
+  #profileModal select,
   .auth-input,
+  .auth-select,
   .profile-input,
+  .profile-select,
   .form-input,
   #authGoogle,
   .auth-google,
   .auth-panel,
   .auth-seg-thumb,
   .auth-seg-btn,
+  .auth-forgot-link,
+  .forgot-back-btn,
+  .info-help-btn,
   .preview-mock,
   .preview-dot,
   .preview-bar,
@@ -952,6 +1131,7 @@ body:has(.glass-backdrop:not([hidden])) .bg-anim * { animation-play-state: pause
   .preview-card,
   #authNameRow,
   #authConfirmRow,
+  #authSecRow,
   .template-swatch,
   .nav-user,
   #adminLink { transition: none; animation: none; }

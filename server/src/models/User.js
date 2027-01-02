@@ -3,6 +3,15 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
+export const SECURITY_QUESTIONS = Object.freeze({
+  pet: 'What was the name of your first pet?',
+  school: 'What was the name of your elementary school?',
+  food: 'What is your favorite comfort food?',
+  city: 'In what city were you born?',
+  teacher: 'What was the last name of your favorite teacher?',
+  game: 'What was the first video game or board game you loved?',
+});
+export const SECURITY_QUESTION_KEYS = Object.freeze(Object.keys(SECURITY_QUESTIONS));
 export const COLOR_TEMPLATES = [
   'classic',
   'sky',
@@ -22,8 +31,7 @@ export const userSchema = new Schema(
   {
     email: {
       type: String,
-      required: true,
-      unique: true,
+      required: false,
       lowercase: true,
       trim: true,
     },
@@ -68,6 +76,14 @@ export const userSchema = new Schema(
       type: String,
       select: false,
     },
+    securityQuestionKey: {
+      type: String,
+      enum: SECURITY_QUESTION_KEYS,
+    },
+    securityAnswerHash: {
+      type: String,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -78,6 +94,7 @@ export const userSchema = new Schema(
         delete ret.passwordHash;
         delete ret.googleId;
         delete ret.refreshTokenHash;
+        delete ret.securityAnswerHash;
         delete ret.__v;
         return ret;
       },
@@ -87,11 +104,19 @@ export const userSchema = new Schema(
         delete ret.passwordHash;
         delete ret.googleId;
         delete ret.refreshTokenHash;
+        delete ret.securityAnswerHash;
         delete ret.__v;
         return ret;
       },
     },
   },
+);
+
+// Partial unique index on email so multiple username-only accounts (omitted email)
+// never collide while duplicate non-empty emails remain rejected.
+userSchema.index(
+  { email: 1 },
+  { unique: true, partialFilterExpression: { email: { $type: 'string' } } },
 );
 
 // Normalize identity fields (schema setters already lowercase/trim on

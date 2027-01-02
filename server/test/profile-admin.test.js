@@ -64,9 +64,20 @@ test('GET /api/me: fresh fetch, safe fields only', async () => {
   const repo = makeUserRepo(baseUsers());
   const svc = createProfileService({ userRepo: repo });
   const me = await svc.getMe('u-1');
-  assert.deepEqual(Object.keys(me).sort(), ['colorTemplate', 'displayName', 'email', 'id', 'role', 'username']);
+  assert.deepEqual(Object.keys(me).sort(), [
+    'colorTemplate',
+    'displayName',
+    'email',
+    'hasSecurityQuestion',
+    'id',
+    'role',
+    'securityQuestionKey',
+    'username',
+  ]);
   assert.equal(me.username, 'ana');
   assert.equal(me.colorTemplate, 'ocean');
+  assert.equal(me.hasSecurityQuestion, false);
+  assert.equal(me.securityQuestionKey, null);
   repo.users[1].displayName = 'Changed Elsewhere';
   assert.equal((await svc.getMe('u-1')).displayName, 'Changed Elsewhere');
   await assert.rejects(svc.getMe('missing'), (e) => e.status === 404);
@@ -253,4 +264,37 @@ test('colorTemplate allowlist: 12 keys in exact order across User/validate/profi
   const badMw = await runMw({ colorTemplate: 'rainbow' });
   assert.equal(badMw.next, false);
   assert.equal(badMw.res.statusCode, 400);
+});
+
+test('PATCH /api/me: sets/updates security question + hashed answer; rejects partial pair or short answer', async () => {
+  const repo = makeUserRepo(baseUsers());
+  const svc = createProfileService({ userRepo: repo, bcryptRounds: 4 });
+  const { validateBody, patchMeSchema } = await import('../src/middleware/validate.js');
+  const mw = validateBody(patchMeSchema);
+  const runMw = (body) => new Promise((resolve) => {
+    const req = { body };
+    const res = { statusCode: 200, payload: null, status(c) { this.statusCode = c; return this; }, json(p) { this.payload = p; return this; } };
+    mw(req, res, () => resolve({ req, res, next: true }));
+    resolve({ req, res, next: false });
+  });
+
+  // Missing pair rejected by both middleware and service
+  assert.equal((await runMw({ securityQuestionKey: 'pet' })).res.statusCode, 400);
+  assert.equal((await runMw({ securityAnswer: 'Buddy' })).res.statusCode, 400);
+  assert.equal((await runMw({ securityQuestionKey: 'pet', securityAnswer: 'a' })).res.statusCode, 400);
+  await assert.rejects(svc.patchMe('u-1', { securityQuestionKey: 'pet' }), (e) => e.status === 400);
+  await assert.rejects(svc.patchMe('u-1', { securityQuestionKey: 'pet', securityAnswer: 'x' }), (e) => e.status === 400);
+
+  // Valid pair passes middleware and persists hashed answer without leaking it
+  const okMw = await runMw({ securityQuestionKey: 'game', securityAnswer: '  Mario   Kart ' });
+  assert.equal(okMw.next, true);
+  const updated = await svc.patchMe('u-1', { securityQuestionKey: 'game', securityAnswer: '  Mario   Kart ' });
+  assert.equal(updated.hasSecurityQuestion, true);
+  assert.equal(updated.securityQuestionKey, 'game');
+  assert.equal(updated.securityAnswerHash, undefined);
+  assert.equal(updated.securityAnswer, undefined);
+  const stored = repo.users.find((u) => u._id === 'u-1');
+  assert.equal(stored.securityQuestionKey, 'game');
+  assert.ok(stored.securityAnswerHash.startsWith('$2'));
+  assert.equal(stored.securityAnswer, undefined);
 });

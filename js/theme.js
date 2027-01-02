@@ -3,7 +3,7 @@
    Usage: initTheme(document.getElementById('themeToggle'))
    ============================================================ */
 
-import { getMe, login, register, logout, googleAuthUrl, patchMe, getCurrentUser } from './auth.js';
+import { getMe, login, register, logout, googleAuthUrl, patchMe, getCurrentUser, forgotQuestion, forgotReset } from './auth.js';
 
 /* ---------- Glass dialogs (login + prototype) — shared, defensive ---------- */
 let glassInitialized = false;
@@ -165,8 +165,14 @@ function initGlassDialogs() {
           const pn = document.getElementById('previewName');
           if (pn) pn.textContent = templateLabel(profileSavedTemplate);
         }
+        if (backdrop.id === 'profileModal') {
+          const infoPop = backdrop.querySelector('#profileUsernameInfo');
+          const infoBtn = backdrop.querySelector('#profileUsernameInfoBtn');
+          if (infoPop) { infoPop.hidden = true; infoPop.style.display = 'none'; }
+          if (infoBtn) infoBtn.setAttribute('aria-expanded', 'false');
+        }
       } catch (e) { /* ignore */ }
-      // Reset password visibility toggle back to hidden whenever the login modal closes.
+      // Reset password visibility toggle & forgot-password panel whenever the login modal closes.
       try {
         if (backdrop.id === 'loginModal') {
           const pw = backdrop.querySelector('#authPassword');
@@ -177,6 +183,18 @@ function initGlassDialogs() {
             toggle.setAttribute('aria-pressed', 'false');
             toggle.setAttribute('aria-label', 'Show password');
           }
+          const fp = backdrop.querySelector('#forgotPanel');
+          if (fp) { fp.hidden = true; fp.style.display = 'none'; }
+          const step2 = backdrop.querySelector('#forgotStep2');
+          if (step2) { step2.hidden = true; step2.style.display = 'none'; }
+          const fErr = backdrop.querySelector('#forgotError');
+          if (fErr) { fErr.textContent = ''; fErr.hidden = true; fErr.style.display = 'none'; }
+          const aSucc = backdrop.querySelector('#authSuccess');
+          if (aSucc) { aSucc.textContent = ''; aSucc.hidden = true; aSucc.style.display = 'none'; }
+          ['#authSegments', '#authModeTitle', '#authForm'].forEach((sel) => {
+            const el = backdrop.querySelector(sel);
+            if (el) { el.hidden = false; el.style.display = ''; }
+          });
         }
       } catch (e) { /* ignore */ }
       try { backdrop.hidden = true; } catch (e) { /* ignore */ }
@@ -308,12 +326,12 @@ const TEMPLATE_LABELS = {
   sky: 'Cyber Cobalt',
   ocean: 'Lagoon Cyan',
   forest: 'Matcha Moss',
-  berry: 'Synthwave Orchid',
+  berry: 'Berry Blossom',
   sunset: 'Tangerine Pop',
   sepia: 'Vintage Newsprint',
   mono: 'Noir Ink',
   crimson: 'Crimson Velvet',
-  citrus: 'Lemon Zest',
+  citrus: 'Rex Incognito',
   violet: 'Ultraviolet',
   slate: 'Steel Lime',
 };
@@ -550,11 +568,26 @@ function initAuthUI() {
       const passwordInput = byId('authPassword');
       const googleBtn = byId('authGoogle');
       const errorEl = byId('authError');
+      const successEl = byId('authSuccess');
       const modeTitle = byId('authModeTitle');
-      const nameInput = byId('authName'); // optional register-only field
       const confirmInput = byId('authConfirm');
       const rememberEl = byId('authRemember');
       const pwToggleBtn = byId('pwToggle');
+      const secQuestionEl = byId('authSecQuestion');
+      const secAnswerEl = byId('authSecAnswer');
+      const forgotLinkBtn = byId('authForgotLink');
+      const forgotPanel = byId('forgotPanel');
+      const forgotStep2 = byId('forgotStep2');
+      const forgotIdentEl = byId('forgotIdentifier');
+      const forgotFindBtn = byId('forgotFindBtn');
+      const forgotBackBtn = byId('forgotBackBtn');
+      const forgotQuestionTextEl = byId('forgotQuestionText');
+      const forgotAnswerEl = byId('forgotAnswer');
+      const forgotNewPwEl = byId('forgotNewPw');
+      const forgotConfirmPwEl = byId('forgotConfirmPw');
+      const forgotResetBtn = byId('forgotResetBtn');
+      const forgotErrorEl = byId('forgotError');
+      const authFormEl = byId('authForm');
 
       function authReducedMotion() {
         try { return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
@@ -576,25 +609,7 @@ function initAuthUI() {
           segRegisterBtn.setAttribute('aria-pressed', String(isRegister));
         }
         if (passwordInput) passwordInput.setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
-        // Real markup wraps the field in #authNameRow; expand/collapse it animated.
-        const nameRow = byId('authNameRow');
-        if (nameRow) {
-          if (isRegister) {
-            setVisible(nameRow, true);
-            if (typeof requestAnimationFrame === 'function') {
-              requestAnimationFrame(() => nameRow.classList.add('open'));
-            } else {
-              nameRow.classList.add('open');
-            }
-          } else {
-            nameRow.classList.remove('open');
-            const row = nameRow;
-            setTimeout(() => { if (mode === 'login') setVisible(row, false); }, authReducedMotion() ? 0 : 300);
-          }
-        } else if (nameInput) {
-          setVisible(nameInput, isRegister);
-        }
-        // Confirm-password row + checklist: register mode only (animated like name row).
+        // Confirm-password row + checklist: register mode only (animated open/close).
         const confirmRow = byId('authConfirmRow');
         if (confirmRow) {
           if (isRegister) {
@@ -615,10 +630,29 @@ function initAuthUI() {
         const pwList = byId('pwChecklist');
         if (pwList) setVisible(pwList, isRegister);
         try { if (confirmInput) confirmInput.required = isRegister; } catch (e) { /* ignore */ }
+        const idHint = byId('authIdHint');
+        if (idHint) setVisible(idHint, isRegister);
+        const secRow = byId('authSecRow');
+        if (secRow) {
+          if (isRegister) {
+            setVisible(secRow, true);
+            if (typeof requestAnimationFrame === 'function') {
+              requestAnimationFrame(() => secRow.classList.add('open'));
+            } else {
+              secRow.classList.add('open');
+            }
+          } else {
+            secRow.classList.remove('open');
+            const row = secRow;
+            setTimeout(() => { if (mode === 'login') setVisible(row, false); }, authReducedMotion() ? 0 : 300);
+          }
+        }
         const rememberRow = byId('authRememberRow');
         if (rememberRow) setVisible(rememberRow, !isRegister); // Remember me is a sign-in-only option
+        if (forgotLinkBtn) setVisible(forgotLinkBtn, !isRegister);
         if (isRegister) updatePwChecklist();
         setErrorText(errorEl, '');
+        if (isRegister) setErrorText(successEl, '');
       }
       function setMode(next, instant) {
         const target = next === 'register' ? 'register' : 'login';
@@ -650,9 +684,7 @@ function initAuthUI() {
         if (modeSwitchTimer) clearTimeout(modeSwitchTimer);
         modeSwitchTimer = setTimeout(swap, 150);
       }
-      function pwRules() {
-        const pw = passwordInput && typeof passwordInput.value === 'string' ? passwordInput.value : '';
-        const confirmVal = confirmInput && typeof confirmInput.value === 'string' ? confirmInput.value : '';
+      function checkPwRules(pw, confirmVal) {
         return {
           length: pw.length >= 8 && pw.length <= 128,
           upper: /[A-Z]/.test(pw),
@@ -662,10 +694,14 @@ function initAuthUI() {
           match: confirmVal.length > 0 && confirmVal === pw,
         };
       }
-      function updatePwChecklist() {
-        const rules = pwRules();
+      function pwRules() {
+        const pw = passwordInput && typeof passwordInput.value === 'string' ? passwordInput.value : '';
+        const confirmVal = confirmInput && typeof confirmInput.value === 'string' ? confirmInput.value : '';
+        return checkPwRules(pw, confirmVal);
+      }
+      function updateChecklistEl(listId, rules) {
         try {
-          const list = byId('pwChecklist');
+          const list = byId(listId);
           if (list) {
             list.querySelectorAll('li[data-rule]').forEach((li) => {
               try { li.classList.toggle('ok', !!rules[li.getAttribute('data-rule')]); } catch (e) { /* ignore */ }
@@ -673,6 +709,14 @@ function initAuthUI() {
           }
         } catch (e) { /* ignore */ }
         return rules;
+      }
+      function updatePwChecklist() {
+        return updateChecklistEl('pwChecklist', pwRules());
+      }
+      function updateForgotPwChecklist() {
+        const pw = forgotNewPwEl && typeof forgotNewPwEl.value === 'string' ? forgotNewPwEl.value : '';
+        const confirmVal = forgotConfirmPwEl && typeof forgotConfirmPwEl.value === 'string' ? forgotConfirmPwEl.value : '';
+        return updateChecklistEl('forgotPwChecklist', checkPwRules(pw, confirmVal));
       }
       function allPwRulesOk(rules) {
         return Object.values(rules).every(Boolean);
@@ -754,16 +798,32 @@ function initAuthUI() {
         try { if (event && typeof event.preventDefault === 'function') event.preventDefault(); } catch (e) { /* ignore */ }
         const emailEl = byId('authEmail');
         const pwEl = byId('authPassword');
-        const email = emailEl && typeof emailEl.value === 'string' ? emailEl.value.trim() : '';
+        const identifier = emailEl && typeof emailEl.value === 'string' ? emailEl.value.trim() : '';
         const password = pwEl && typeof pwEl.value === 'string' ? pwEl.value : '';
         setErrorText(errorEl, '');
-        if (!email || !password) {
-          setErrorText(errorEl, 'Please enter your email and password.');
-          try { const target = !email ? emailEl : pwEl; if (target && typeof target.focus === 'function') target.focus(); } catch (e) { /* ignore */ }
+        setErrorText(successEl, '');
+        if (!identifier || !password) {
+          setErrorText(errorEl, 'Please enter your username or email and password.');
+          try { const target = !identifier ? emailEl : pwEl; if (target && typeof target.focus === 'function') target.focus(); } catch (e) { /* ignore */ }
           authBusy = false;
           return;
         }
+        let secQuestion = '';
+        let secAnswer = '';
         if (mode === 'register') {
+          if (identifier.includes('@')) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+              setErrorText(errorEl, 'Please enter a valid email address or a username (3–24 letters, numbers, underscores).');
+              try { if (emailEl) emailEl.focus(); } catch (e) { /* ignore */ }
+              authBusy = false;
+              return;
+            }
+          } else if (!/^[a-z0-9_]{3,24}$/.test(identifier.toLowerCase())) {
+            setErrorText(errorEl, 'Username must be 3–24 letters, numbers, or underscores (or enter an email address).');
+            try { if (emailEl) emailEl.focus(); } catch (e) { /* ignore */ }
+            authBusy = false;
+            return;
+          }
           const rules = pwRules();
           if (!allPwRulesOk(rules)) {
             const confirmVal = confirmInput && typeof confirmInput.value === 'string' ? confirmInput.value : '';
@@ -771,6 +831,20 @@ function initAuthUI() {
               ? 'Passwords do not match. Please check the checklist below.'
               : 'Please complete all the password requirements below.');
             try { if (pwEl) pwEl.focus(); } catch (e) { /* ignore */ }
+            authBusy = false;
+            return;
+          }
+          secQuestion = secQuestionEl && typeof secQuestionEl.value === 'string' ? secQuestionEl.value.trim() : '';
+          secAnswer = secAnswerEl && typeof secAnswerEl.value === 'string' ? secAnswerEl.value.trim() : '';
+          if (secQuestionEl && !secQuestion) {
+            setErrorText(errorEl, 'Please choose a security question for password recovery.');
+            try { secQuestionEl.focus(); } catch (e) { /* ignore */ }
+            authBusy = false;
+            return;
+          }
+          if (secAnswerEl && secAnswer.length < 2) {
+            setErrorText(errorEl, 'Please enter a security answer (at least 2 characters).');
+            try { secAnswerEl.focus(); } catch (e) { /* ignore */ }
             authBusy = false;
             return;
           }
@@ -787,16 +861,17 @@ function initAuthUI() {
         const clearColdStart = startColdStartHint('authStatus', submitBtn);
         try {
           if (mode === 'register') {
-            const nameVal = nameInput && typeof nameInput.value === 'string' ? nameInput.value.trim() : '';
-            await register(email, password, nameVal || undefined, undefined, rememberMe);
+            await register(identifier, password, undefined, undefined, rememberMe, secQuestion || undefined, secAnswer || undefined);
           } else {
-            await login(email, password, undefined, rememberMe);
+            await login(identifier, password, undefined, rememberMe);
           }
           // ml-auth-changed event already updated nav/template via the listener above.
           const fresh = (() => { try { return getCurrentUser(); } catch (e) { return null; } })();
           if (fresh) { try { applyAuthUser(fresh); } catch (e) { /* ignore */ } }
           try { if (pwEl) pwEl.value = ''; } catch (e) { /* ignore */ }
           try { if (confirmInput) confirmInput.value = ''; } catch (e) { /* ignore */ }
+          try { if (secQuestionEl) secQuestionEl.value = ''; } catch (e) { /* ignore */ }
+          try { if (secAnswerEl) secAnswerEl.value = ''; } catch (e) { /* ignore */ }
           try { updatePwChecklist(); } catch (e) { /* ignore */ }
           closeLoginModal();
         } catch (err) {
@@ -820,6 +895,174 @@ function initAuthUI() {
       if (submitBtn && typeof submitBtn.addEventListener === 'function') submitBtn.addEventListener('click', handleAuthSubmit);
       if (submitBtn || toggleBtn) setMode(mode);
 
+      /* ----- inline forgot-password flow (security question) ----- */
+      let forgotBusy = false;
+      function openForgotView() {
+        if (!forgotPanel) return;
+        setErrorText(errorEl, '');
+        setErrorText(successEl, '');
+        setErrorText(forgotErrorEl, '');
+        setVisible(segmentsEl, false);
+        setVisible(modeTitle, false);
+        setVisible(authFormEl, false);
+        setVisible(forgotPanel, true);
+        setVisible(forgotStep2, false);
+        try {
+          const emailEl = byId('authEmail');
+          if (forgotIdentEl && emailEl && emailEl.value && !forgotIdentEl.value) forgotIdentEl.value = emailEl.value.trim();
+          if (forgotAnswerEl) forgotAnswerEl.value = '';
+          if (forgotNewPwEl) forgotNewPwEl.value = '';
+          if (forgotConfirmPwEl) forgotConfirmPwEl.value = '';
+          updateForgotPwChecklist();
+          if (forgotIdentEl) forgotIdentEl.focus();
+        } catch (e) { /* ignore */ }
+      }
+      function closeForgotView(prefillIdentifier, successMessage) {
+        if (forgotPanel) setVisible(forgotPanel, false);
+        if (forgotStep2) setVisible(forgotStep2, false);
+        setErrorText(forgotErrorEl, '');
+        setVisible(segmentsEl, true);
+        setVisible(modeTitle, true);
+        setVisible(authFormEl, true);
+        setMode('login', true);
+        const emailEl = byId('authEmail');
+        try {
+          if (prefillIdentifier && emailEl) emailEl.value = prefillIdentifier;
+          if (passwordInput) passwordInput.value = '';
+        } catch (e) { /* ignore */ }
+        if (successMessage) {
+          setErrorText(successEl, successMessage);
+          try { if (passwordInput) passwordInput.focus(); } catch (e) { /* ignore */ }
+        } else {
+          try { if (emailEl) emailEl.focus(); } catch (e) { /* ignore */ }
+        }
+      }
+      if (forgotLinkBtn && typeof forgotLinkBtn.addEventListener === 'function') {
+        forgotLinkBtn.addEventListener('click', openForgotView);
+      }
+      if (forgotBackBtn && typeof forgotBackBtn.addEventListener === 'function') {
+        forgotBackBtn.addEventListener('click', () => closeForgotView());
+      }
+      if (forgotNewPwEl && typeof forgotNewPwEl.addEventListener === 'function') {
+        forgotNewPwEl.addEventListener('input', updateForgotPwChecklist);
+      }
+      if (forgotConfirmPwEl && typeof forgotConfirmPwEl.addEventListener === 'function') {
+        forgotConfirmPwEl.addEventListener('input', updateForgotPwChecklist);
+      }
+      async function handleForgotFind() {
+        if (forgotBusy) return;
+        const ident = forgotIdentEl && typeof forgotIdentEl.value === 'string' ? forgotIdentEl.value.trim() : '';
+        setErrorText(forgotErrorEl, '');
+        if (!ident) {
+          setErrorText(forgotErrorEl, 'Please enter your username or email.');
+          try { if (forgotIdentEl) forgotIdentEl.focus(); } catch (e) { /* ignore */ }
+          return;
+        }
+        forgotBusy = true;
+        const origText = forgotFindBtn ? forgotFindBtn.textContent : null;
+        try {
+          if (forgotFindBtn) {
+            forgotFindBtn.disabled = true;
+            forgotFindBtn.setAttribute('aria-busy', 'true');
+            setText(forgotFindBtn, 'Looking up…');
+          }
+        } catch (e) { /* ignore */ }
+        const clearColdStart = startColdStartHint('forgotStatus', forgotFindBtn);
+        try {
+          const data = await forgotQuestion(ident);
+          setText(forgotQuestionTextEl, (data && data.questionText) || '');
+          setVisible(forgotStep2, true);
+          try { if (forgotAnswerEl) { forgotAnswerEl.value = ''; forgotAnswerEl.focus(); } } catch (e) { /* ignore */ }
+        } catch (err) {
+          setVisible(forgotStep2, false);
+          setErrorText(forgotErrorEl, (err && err.message) || 'No security question is set for this account — please contact the admin.');
+        } finally {
+          clearColdStart();
+          forgotBusy = false;
+          try {
+            if (forgotFindBtn) {
+              forgotFindBtn.disabled = false;
+              forgotFindBtn.removeAttribute('aria-busy');
+              if (origText !== null) setText(forgotFindBtn, origText);
+            }
+          } catch (e) { /* ignore */ }
+        }
+      }
+      async function handleForgotReset() {
+        if (forgotBusy) return;
+        const ident = forgotIdentEl && typeof forgotIdentEl.value === 'string' ? forgotIdentEl.value.trim() : '';
+        const answer = forgotAnswerEl && typeof forgotAnswerEl.value === 'string' ? forgotAnswerEl.value.trim() : '';
+        const newPw = forgotNewPwEl && typeof forgotNewPwEl.value === 'string' ? forgotNewPwEl.value : '';
+        const confirmPw = forgotConfirmPwEl && typeof forgotConfirmPwEl.value === 'string' ? forgotConfirmPwEl.value : '';
+        setErrorText(forgotErrorEl, '');
+        if (!ident) {
+          setErrorText(forgotErrorEl, 'Please enter your username or email.');
+          try { if (forgotIdentEl) forgotIdentEl.focus(); } catch (e) { /* ignore */ }
+          return;
+        }
+        if (answer.length < 2) {
+          setErrorText(forgotErrorEl, 'Please enter your security answer.');
+          try { if (forgotAnswerEl) forgotAnswerEl.focus(); } catch (e) { /* ignore */ }
+          return;
+        }
+        const rules = updateForgotPwChecklist();
+        if (!allPwRulesOk(rules)) {
+          setErrorText(forgotErrorEl, confirmPw && confirmPw !== newPw
+            ? 'New passwords do not match. Please check the checklist below.'
+            : 'Please complete all the password requirements below.');
+          try { if (forgotNewPwEl) forgotNewPwEl.focus(); } catch (e) { /* ignore */ }
+          return;
+        }
+        forgotBusy = true;
+        const origText = forgotResetBtn ? forgotResetBtn.textContent : null;
+        try {
+          if (forgotResetBtn) {
+            forgotResetBtn.disabled = true;
+            forgotResetBtn.setAttribute('aria-busy', 'true');
+            setText(forgotResetBtn, 'Resetting…');
+          }
+        } catch (e) { /* ignore */ }
+        const clearColdStart = startColdStartHint('forgotStatus', forgotResetBtn);
+        try {
+          await forgotReset(ident, answer, newPw);
+          try {
+            if (forgotAnswerEl) forgotAnswerEl.value = '';
+            if (forgotNewPwEl) forgotNewPwEl.value = '';
+            if (forgotConfirmPwEl) forgotConfirmPwEl.value = '';
+            updateForgotPwChecklist();
+          } catch (e) { /* ignore */ }
+          closeForgotView(ident, 'Password updated! Sign in with your new password.');
+        } catch (err) {
+          setErrorText(forgotErrorEl, (err && err.message) || 'Could not reset your password. Please check your answer and try again.');
+        } finally {
+          clearColdStart();
+          forgotBusy = false;
+          try {
+            if (forgotResetBtn) {
+              forgotResetBtn.disabled = false;
+              forgotResetBtn.removeAttribute('aria-busy');
+              if (origText !== null) setText(forgotResetBtn, origText);
+            }
+          } catch (e) { /* ignore */ }
+        }
+      }
+      if (forgotFindBtn && typeof forgotFindBtn.addEventListener === 'function') {
+        forgotFindBtn.addEventListener('click', handleForgotFind);
+      }
+      if (forgotIdentEl && typeof forgotIdentEl.addEventListener === 'function') {
+        forgotIdentEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); handleForgotFind(); }
+        });
+      }
+      if (forgotResetBtn && typeof forgotResetBtn.addEventListener === 'function') {
+        forgotResetBtn.addEventListener('click', handleForgotReset);
+      }
+      if (forgotConfirmPwEl && typeof forgotConfirmPwEl.addEventListener === 'function') {
+        forgotConfirmPwEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); handleForgotReset(); }
+        });
+      }
+
     } catch (e) { /* ignore */ }
 
     /* ----- profile modal ----- */
@@ -833,8 +1076,22 @@ function initAuthUI() {
         const user = knownUser || (() => { try { return getCurrentUser(); } catch (e) { return null; } })();
         const nameEl = byId('profileName');
         const usernameEl = byId('profileUsername');
+        const secQEl = byId('profileSecQuestion');
+        const secAEl = byId('profileSecAnswer');
+        const secHintEl = byId('profileSecHint');
+        const infoPop = byId('profileUsernameInfo');
+        const infoBtn = byId('profileUsernameInfoBtn');
+        try { if (infoPop) setVisible(infoPop, false); } catch (e) { /* ignore */ }
+        try { if (infoBtn) infoBtn.setAttribute('aria-expanded', 'false'); } catch (e) { /* ignore */ }
         try { if (nameEl) nameEl.value = (user && user.displayName) || ''; } catch (e) { /* ignore */ }
         try { if (usernameEl) usernameEl.value = (user && user.username) || ''; } catch (e) { /* ignore */ }
+        try { if (secQEl) secQEl.value = ''; } catch (e) { /* ignore */ }
+        try { if (secAEl) secAEl.value = ''; } catch (e) { /* ignore */ }
+        if (secHintEl) {
+          setText(secHintEl, (user && user.hasSecurityQuestion)
+            ? 'Security question set — select a new one below to update.'
+            : 'Not set yet — add one to recover your account if you forget your password.');
+        }
         setErrorText(profileError, '');
         pendingTemplate = sanitizeTemplate((user && user.colorTemplate) || profileSavedTemplate || pendingTemplate);
         profileSavedTemplate = pendingTemplate;
@@ -862,6 +1119,18 @@ function initAuthUI() {
             if (t && typeof t.closest === 'function' && t.closest('#logoutBtn, #adminLink')) return;
           } catch (e) { /* ignore */ }
           openProfile();
+        });
+      }
+
+      const usernameInfoBtn = byId('profileUsernameInfoBtn');
+      const usernameInfoPop = byId('profileUsernameInfo');
+      if (usernameInfoBtn && usernameInfoPop && typeof usernameInfoBtn.addEventListener === 'function') {
+        usernameInfoBtn.addEventListener('click', () => {
+          try {
+            const open = usernameInfoPop.hidden;
+            setVisible(usernameInfoPop, open);
+            usernameInfoBtn.setAttribute('aria-expanded', String(open));
+          } catch (e) { /* ignore */ }
         });
       }
 
@@ -907,8 +1176,12 @@ function initAuthUI() {
         try { if (event && typeof event.preventDefault === 'function') event.preventDefault(); } catch (e) { /* ignore */ }
         const nameEl = byId('profileName');
         const usernameEl = byId('profileUsername');
+        const secQEl = byId('profileSecQuestion');
+        const secAEl = byId('profileSecAnswer');
         const displayName = nameEl && typeof nameEl.value === 'string' ? nameEl.value.trim() : '';
         const username = usernameEl && typeof usernameEl.value === 'string' ? usernameEl.value.trim().toLowerCase() : '';
+        const secQuestion = secQEl && typeof secQEl.value === 'string' ? secQEl.value.trim() : '';
+        const secAnswer = secAEl && typeof secAEl.value === 'string' ? secAEl.value.trim() : '';
         setErrorText(profileError, '');
         if (username && !/^[a-z0-9_]{3,24}$/.test(username)) {
           setErrorText(profileError, 'Username must be 3–24 lowercase letters, numbers, or underscores.');
@@ -916,8 +1189,26 @@ function initAuthUI() {
           profileBusy = false;
           return;
         }
+        if (secQuestion || secAnswer) {
+          if (!secQuestion) {
+            setErrorText(profileError, 'Please choose a security question to save your recovery answer.');
+            try { if (secQEl && typeof secQEl.focus === 'function') secQEl.focus(); } catch (e) { /* ignore */ }
+            profileBusy = false;
+            return;
+          }
+          if (secAnswer.length < 2) {
+            setErrorText(profileError, 'Please enter a security answer (at least 2 characters).');
+            try { if (secAEl && typeof secAEl.focus === 'function') secAEl.focus(); } catch (e) { /* ignore */ }
+            profileBusy = false;
+            return;
+          }
+        }
         const payload = { displayName, colorTemplate: pendingTemplate };
         if (username) payload.username = username;
+        if (secQuestion && secAnswer) {
+          payload.securityQuestionKey = secQuestion;
+          payload.securityAnswer = secAnswer;
+        }
         const origSaveText = saveBtn && typeof saveBtn.textContent === 'string' ? saveBtn.textContent : null;
         try {
           if (saveBtn) {

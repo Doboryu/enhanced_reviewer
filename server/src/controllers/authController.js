@@ -81,11 +81,26 @@ function sendAuth(res, status, result) {
 export function createAuthController({ authService: svc = authService } = {}) {
   async function register(req, res, next) {
     try {
-      const { email, password, rememberMe, displayName } = req.body ?? {};
-      if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-        return res.status(400).json(errorBody('BAD_REQUEST', 'Email and password are required'));
+      const {
+        identifier,
+        email,
+        password,
+        rememberMe,
+        displayName,
+        securityQuestionKey,
+        securityAnswer,
+      } = req.body ?? {};
+      const id = identifier ?? email;
+      if (typeof id !== 'string' || typeof password !== 'string' || !id.trim() || !password) {
+        return res.status(400).json(errorBody('BAD_REQUEST', 'Username or email and password are required'));
       }
-      const result = await svc.register(email, password, { remember: rememberMe !== false, displayName });
+      const result = await svc.register(id, password, {
+        remember: rememberMe !== false,
+        displayName,
+        securityQuestionKey,
+        securityAnswer,
+        requireSecurityQuestion: true,
+      });
       return sendAuth(res, 201, result);
     } catch (err) {
       return handleError(err, res, next);
@@ -94,12 +109,46 @@ export function createAuthController({ authService: svc = authService } = {}) {
 
   async function login(req, res, next) {
     try {
-      const { email, password, rememberMe } = req.body ?? {};
-      if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-        return res.status(400).json(errorBody('BAD_REQUEST', 'Email and password are required'));
+      const { identifier, email, password, rememberMe } = req.body ?? {};
+      const id = identifier ?? email;
+      if (typeof id !== 'string' || typeof password !== 'string' || !id.trim() || !password) {
+        return res.status(400).json(errorBody('BAD_REQUEST', 'Username or email and password are required'));
       }
-      const result = await svc.login(email, password, { remember: rememberMe !== false });
+      const result = await svc.login(id, password, { remember: rememberMe !== false });
       return sendAuth(res, 200, result);
+    } catch (err) {
+      return handleError(err, res, next);
+    }
+  }
+
+  async function forgotQuestion(req, res, next) {
+    try {
+      const { identifier, email } = req.body ?? {};
+      const id = identifier ?? email;
+      if (typeof id !== 'string' || !id.trim()) {
+        return res.status(400).json(errorBody('BAD_REQUEST', 'Username or email is required'));
+      }
+      const result = await svc.getForgotQuestion(id);
+      return res.status(200).json(result);
+    } catch (err) {
+      return handleError(err, res, next);
+    }
+  }
+
+  async function forgotReset(req, res, next) {
+    try {
+      const { identifier, email, securityAnswer, newPassword } = req.body ?? {};
+      const id = identifier ?? email;
+      if (
+        typeof id !== 'string' ||
+        !id.trim() ||
+        typeof securityAnswer !== 'string' ||
+        typeof newPassword !== 'string'
+      ) {
+        return res.status(400).json(errorBody('BAD_REQUEST', 'Identifier, security answer, and new password are required'));
+      }
+      const result = await svc.resetPasswordWithSecurityAnswer(id, securityAnswer, newPassword);
+      return res.status(200).json(result);
     } catch (err) {
       return handleError(err, res, next);
     }
@@ -174,7 +223,7 @@ export function createAuthController({ authService: svc = authService } = {}) {
     })(req, res, next);
   }
 
-  return { register, login, refresh, logout, google, googleCallback, googleStatus };
+  return { register, login, forgotQuestion, forgotReset, refresh, logout, google, googleCallback, googleStatus };
 }
 
 export const authController = createAuthController();
